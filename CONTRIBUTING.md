@@ -34,6 +34,14 @@ Tests run on Rex's Lua through `rex do`, so the `rex` command must be installed.
 
 Do not write comments in code. Record why a decision was made, and why the alternatives were not, as an ADR in `lua/<name>/docs/adr/NNNN-title.md`.
 
+## Releases
+
+Tag each plugin separately as `<plugin>/vX.Y.Z`, following semantic versioning:
+
+```sh
+git tag -a pane_list/v0.2.0 -m "pane_list v0.2.0"
+```
+
 ## Commits
 
 Write commit messages, log messages, and test names in English.
