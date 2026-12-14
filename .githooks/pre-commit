@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Lint, format check, and tests for Lua. Enable with: git config core.hooksPath .githooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+mise exec -- stylua --check lua
+mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mktemp -d)"
+for t in lua/*/test/run.sh; do
+  [ -x "$t" ] && "$t"
+done

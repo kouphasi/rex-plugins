@@ -1,4 +1,4 @@
--- test/run.sh が @...@ を埋めてから rex do で走らせる
+-- lua/rex_plugins/test/run.sh が @...@ を埋めてから rex do で走らせる
 package.path = "@REPO@/lua/?/init.lua;" .. package.path
 local plugins = require("rex_plugins")
 plugins.root = "@WORK@/plugins"
@@ -42,6 +42,12 @@ check("returns nil without raising when clone fails", plugins.ensure({ "file://@
 
 local bad = plugins.setup({ { src, name = "hello", main = "no_such_module" } })
 check("keeps going when main fails to load", bad.hello ~= nil)
+
+local multi = plugins.setup({
+  { src, name = "hello", main = "hello", opts = { word = "one" } },
+  { src, name = "hello", main = "hello", opts = { word = "two" } },
+})
+check("shares one clone across modules of the same repo", multi.hello == "@WORK@/plugins/hello")
 
 if failures > 0 then
   error(failures .. " test(s) failed")

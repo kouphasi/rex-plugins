@@ -1,13 +1,15 @@
 # rex-plugins
 
-Rex のプラグインと、それを git で取ってきて読み込むローダー。
+Rex のプラグインを集めたモノレポ。各プラグインの使い方は、それぞれのディレクトリの README に書く。
 
-- `lua/rex_plugins`: ローダー
-- `lua/pane_list`: 全セッション・全タブのペインを一覧して移動する
+| ディレクトリ | 中身 |
+| --- | --- |
+| [lua/rex_plugins](lua/rex_plugins) | プラグインを git で取ってきて読み込むローダー |
+| [lua/pane_list](lua/pane_list) | 全セッション・全タブのペインを一覧して移動する |
 
-## 使い方
+## 入れ方
 
-`~/.config/rex/init.lua` に書く。手元に clone があればそれを読み、無ければ `~/.local/share/rex/plugins` に clone する。
+`~/.config/rex/init.lua` の先頭に、ローダーを読み込む数行を書く。手元に clone があればそれを読み、無ければ `~/.local/share/rex/plugins` に clone する。
 
 ```lua
 local dev = os.getenv("HOME") .. "/workspace/rex-plugins"
@@ -17,32 +19,21 @@ if not io.open(self) then
   rex.exec({ "git", "clone", "--filter=blob:none", "https://github.com/rin2yh/rex-plugins.git", root })
 end
 package.path = self .. "/lua/?/init.lua;" .. package.path
-
-require("rex_plugins").setup({
-  -- rev を書くとそのコミットに固定する。dir があればそれを読み、clone しない
-  {
-    "rin2yh/rex-plugins",
-    rev = "<コミットの SHA>",
-    dir = "~/workspace/rex-plugins",
-    main = "pane_list",
-    opts = { open_key = "cmd+p" },
-  },
-})
 ```
 
-spec には次のキーを書ける。
+そのあとローダーに、使うプラグインを渡す。書き方は [ローダーの README](lua/rex_plugins/README.md) を見る。
 
-- `[1]`: `owner/repo`（GitHub）か git の URL。
-- `rev`: 固定するコミットの SHA。
-- `dir`: 手元のディレクトリ。あればそれを読み、clone しない。
-- `name`: clone 先のディレクトリ名。省くとリポジトリ名になる。
-- `main`: 読み込むモジュール。`setup` があれば `opts` を渡して呼ぶ。
-- `opts`: `setup` に渡す表。
+## 開発
 
-取れない・読めないプラグインは警告のログを出して飛ばし、ほかのプラグインと Rex の起動は止めない。
-
-## テスト
+ツールは [mise](https://mise.jdx.dev/) で入れる。コミットのたびに lint・フォーマットの確認・テストを走らせるには、git hooks を有効にする。
 
 ```sh
-./test/run.sh
+mise install
+git config core.hooksPath .githooks
 ```
+
+テストは Rex の Lua で動くので、`rex` コマンドが要る。
+
+## ライセンス
+
+MIT
