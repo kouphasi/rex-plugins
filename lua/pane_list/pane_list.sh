@@ -2,27 +2,13 @@
 
 export REX_PANE_FOLDS="${TMPDIR:-/tmp/}rex-pane-list-$$.folds"
 : >"$REX_PANE_FOLDS"
-# shellcheck disable=SC2016
-list='rex do pane_list_lines collapsed="$(tr "\n" " " <"$REX_PANE_FOLDS")" | jq -r .'
+export REX_PANE_LIST_DIR="${BASH_SOURCE[0]%/*}"
+list='rex do "$REX_PANE_LIST_DIR/list.lua"'
 sock="${TMPDIR:-/tmp/}rex-pane-list-$$.sock"
 
-filter='select(
-  (.type | IN("session_created", "session_destroyed"))
-  or (.type == "session_event" and (
-    (.payload.event.type | IN("session_view_changed", "window_created", "window_closed", "block_created", "block_closed"))
-    or (.payload.event.type == "block_event"
-      and .payload.event.payload.block_id != env.REX_BLOCK
-      and (.payload.event.payload.name
-        | IN("title_changed", "process_changed", "pwd_changed", "program_status_changed", "program_status_removed")))
-  ))
-) | 1'
-
-rex events --all --json | jq --unbuffered "$filter" | while read -r _; do
-  while read -r -t 0.3 _; do :; done
-  curl -sf --unix-socket "$sock" -XPOST http://fzf -d "reload:$list" >/dev/null 2>&1 || :
-done &
+rex do --all "$REX_PANE_LIST_DIR/watch.lua" socket="$sock" command="$list" >/dev/null &
 watcher=$!
-trap 'kill "$watcher" 2>/dev/null; rm -f "$REX_PANE_FOLDS" "$REX_PANE_FOLDS.tmp"' EXIT
+trap 'kill "$watcher" 2>/dev/null; rm -f "$REX_PANE_FOLDS" "$REX_PANE_FOLDS.tmp" "$sock"' EXIT
 
 read -ra bindings <<<"${REX_PANE_KEYS:-}"
 

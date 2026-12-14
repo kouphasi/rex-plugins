@@ -2,7 +2,7 @@
 
 Lists panes across all sessions and tabs in fzf, and jumps to the one you pick. The Activity sidebar only shows tabs, so this also finds panes inside split tabs.
 
-Requires `fzf` and `jq`.
+Requires `fzf`.
 
 > [!IMPORTANT]
 > Enable **Remote Control** in Rex under **Settings → General → Client Info** so the picker can switch the app to the selected session and tab.
