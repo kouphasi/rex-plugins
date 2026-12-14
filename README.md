@@ -4,7 +4,7 @@ A monorepo of plugins for [Rex](https://www.superlogical.com/rex). Each plugin h
 
 | Directory | What it does |
 | --- | --- |
-| [lua/rex_plugins](lua/rex_plugins) | A loader that fetches plugins with git and loads them |
+| [lua/rex_pack](lua/rex_pack) | A loader that fetches plugins with git and loads them |
 | [lua/pane_list](lua/pane_list) | Lists panes across all sessions and tabs, and jumps to the one you pick |
 
 ## Installation
@@ -21,7 +21,7 @@ end
 package.path = self .. "/lua/?/init.lua;" .. package.path
 ```
 
-Then pass the plugins you want to the loader. See the [loader's README](lua/rex_plugins/README.md) for the spec format.
+Then pass the plugins you want to the loader. See the [loader's README](lua/rex_pack/README.md) for the spec format.
 
 ## Contributing
 

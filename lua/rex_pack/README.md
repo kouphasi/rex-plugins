@@ -1,4 +1,4 @@
-# rex_plugins
+# rex_pack
 
 A loader that fetches plugins with git, adds them to `package.path`, and loads them. Like lazy.nvim, it can manage itself too.
 
@@ -7,7 +7,7 @@ A loader that fetches plugins with git, adds them to `package.path`, and loads t
 After the bootstrap lines in the [repository README](../../README.md), pass a list of specs to `setup`:
 
 ```lua
-require("rex_plugins").setup({
+require("rex_pack").setup({
   {
     "rin2yh/rex-plugins",
     rev = "v0.1.0",

@@ -1,5 +1,5 @@
 package.path = "@REPO@/lua/?/init.lua;" .. package.path
-local plugins = require("rex_plugins")
+local plugins = require("rex_pack")
 plugins.root = "@WORK@/plugins"
 
 local failures = 0
@@ -76,7 +76,7 @@ plugins.ensure({ src, name = "tagged", rev = "v1" })
 check("rev accepts a tag", read("@WORK@/plugins/tagged/.git/HEAD"):match("^@FIRST@") ~= nil)
 plugins.ensure({ src, name = "tagged", rev = "v2" })
 check("rev accepts an annotated tag", read("@WORK@/plugins/tagged/.git/HEAD"):match("^@SECOND@") ~= nil)
-check("remembers the applied rev", read("@WORK@/plugins/tagged/.git/rex_plugins_rev"):match("^v2\n@SECOND@") ~= nil)
+check("remembers the applied rev", read("@WORK@/plugins/tagged/.git/rex_pack_rev"):match("^v2\n@SECOND@") ~= nil)
 
 check("names the clone after the repository", plugins.ensure({ src, subdir = "lua/other" }) == "@WORK@/plugins/src")
 

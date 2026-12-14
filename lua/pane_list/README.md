@@ -7,7 +7,7 @@ Requires `fzf` and `jq`.
 ## Usage
 
 ```lua
-require("rex_plugins").setup({
+require("rex_pack").setup({
   { "rin2yh/rex-plugins", main = "pane_list", opts = { open_key = "cmd+p" } },
 })
 ```

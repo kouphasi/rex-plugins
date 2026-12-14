@@ -26,7 +26,7 @@ local function git(args)
 end
 
 local function warn(spec, msg)
-  rex.log("warn", "rex_plugins: " .. spec.name .. ": " .. msg)
+  rex.log("warn", "rex_pack: " .. spec.name .. ": " .. msg)
 end
 
 local function url_of(spec)
@@ -58,7 +58,7 @@ local function normalize(spec)
 end
 
 local function marker(path)
-  return path .. "/.git/rex_plugins_rev"
+  return path .. "/.git/rex_pack_rev"
 end
 
 local function applied(path)

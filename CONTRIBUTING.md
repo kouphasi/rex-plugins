@@ -27,7 +27,7 @@ Run it by hand with `.githooks/pre-commit`.
 Tests run on Rex's Lua through `rex do`, so the `rex` command must be installed.
 
 ```sh
-./lua/rex_plugins/test/run.sh
+./lua/rex_pack/test/run.sh
 ```
 
 ## Comments and decisions

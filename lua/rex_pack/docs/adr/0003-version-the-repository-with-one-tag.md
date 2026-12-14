@@ -12,7 +12,7 @@ Users need a readable version that tells them whether an update is compatible.
 
 - The repository is tagged `vX.Y.Z` for all plugins together.
 - `rev` accepts a tag or a commit SHA.
-- After a checkout, the loader writes the rev and the resulting HEAD to `.git/rex_plugins_rev`, and skips the checkout while both still match.
+- After a checkout, the loader writes the rev and the resulting HEAD to `.git/rex_pack_rev`, and skips the checkout while both still match.
 - When specs sharing one clone ask for different revs, the first one wins and the rest are ignored with a warning.
 
 ## Alternatives
