@@ -1,3 +1,4 @@
 [tools]
+node = "24.22.1"
 stylua = "2.6.0"
 lua-language-server = "3.19.3"

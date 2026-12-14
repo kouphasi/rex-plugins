@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ ! -x ./node_modules/.bin/commitlint ]; then
+  printf '%s\n' 'Install commitlint with: mise exec -- npm ci' >&2
+  exit 1
+fi
+
+exec mise exec -- ./node_modules/.bin/commitlint --edit "$1"

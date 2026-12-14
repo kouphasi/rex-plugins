@@ -10,6 +10,7 @@ Tools are pinned in `mise.toml`. Install them and enable the git hooks:
 
 ```sh
 mise install
+mise exec -- npm ci
 git config core.hooksPath .githooks
 ```
 
@@ -20,7 +21,7 @@ The pre-commit hook runs:
 - `lua-language-server --check .` for lint
 - every `lua/*/test/run.sh`
 
-Run it by hand with `.githooks/pre-commit`.
+Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs commitlint.
 
 ## Tests
 
@@ -44,4 +45,4 @@ git tag -a v0.2.0 -m "v0.2.0"
 
 ## Commits
 
-Write commit messages, log messages, and test names in English.
+Write commit messages, log messages, and test names in English. Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commit messages, for example `fix(pane_list): preserve watcher errors`.
