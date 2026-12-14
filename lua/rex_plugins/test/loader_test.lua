@@ -49,6 +49,30 @@ local multi = plugins.setup({
 })
 check("shares one clone across modules of the same repo", multi.hello == "@WORK@/plugins/hello")
 
+local function exists(path)
+  local f = io.open(path)
+  if f then
+    f:close()
+  end
+  return f ~= nil
+end
+
+local sp = plugins.setup({ { src, name = "sparse", subdir = "lua/hello", main = "hello", opts = { word = "sparse" } } })
+check("subdir loads the plugin", sp.sparse ~= nil and read("@WORK@/setup.out") == "sparse")
+check("subdir checks out only that directory", not exists("@WORK@/plugins/sparse/lua/other/init.lua"))
+
+plugins.ensure({ src, name = "sparse", subdir = "lua/other" })
+check("another subdir adds its directory", exists("@WORK@/plugins/sparse/lua/other/init.lua"))
+check("another subdir keeps the first one", exists("@WORK@/plugins/sparse/lua/hello/init.lua"))
+
+plugins.ensure({ src, name = "sparse2", subdir = "lua/hello", rev = "@SECOND@" })
+check("subdir with rev checks out rev", read("@WORK@/plugins/sparse2/.git/HEAD"):match("^@SECOND@") ~= nil)
+check("subdir with rev has the plugin files", exists("@WORK@/plugins/sparse2/lua/hello/init.lua"))
+
+plugins.ensure({ src, name = "sparse3", subdir = "lua/hello" })
+plugins.ensure({ src, name = "sparse3" })
+check("spec without subdir checks out the whole repo", exists("@WORK@/plugins/sparse3/lua/other/init.lua"))
+
 if failures > 0 then
   error(failures .. " test(s) failed")
 end

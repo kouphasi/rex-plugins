@@ -64,6 +64,41 @@ local function normalize(spec)
   return spec
 end
 
+-- git は sparse-checkout の設定を .git/config.worktree に書く
+local function sparse(path)
+  for _, name in ipairs({ "config.worktree", "config" }) do
+    local f = io.open(path .. "/.git/" .. name)
+    if f then
+      local config = f:read("*a"):lower()
+      f:close()
+      if config:find("sparsecheckout%s*=%s*true") then
+        return true
+      end
+    end
+  end
+  return false
+end
+
+-- sparse-checkout の clone に subdir を加える。全体を checkout した clone は何もしない
+function M.include(path, subdir)
+  if not sparse(path) then
+    return
+  end
+  local f = io.open(path .. "/.git/info/sparse-checkout")
+  if not f then
+    return
+  end
+  local pattern = "/" .. subdir .. "/"
+  local content = f:read("*a")
+  f:close()
+  for line in content:gmatch("[^\n]+") do
+    if line == pattern then
+      return
+    end
+  end
+  git({ "-C", path, "sparse-checkout", "add", "--skip-checks", pattern })
+end
+
 -- 読み込むディレクトリを返す。用意できなければ nil
 function M.ensure(spec)
   spec = normalize(spec)
@@ -80,11 +115,29 @@ function M.ensure(spec)
 
   local path = M.root .. "/" .. spec.name
   if not exists(path) then
-    local r = git({ "clone", "--filter=blob:none", url_of(spec), path })
+    local args = { "clone", "--filter=blob:none", url_of(spec), path }
+    if spec.subdir then
+      -- 中身の取得を checkout まで遅らせ、sparse-checkout で選んだディレクトリの分だけ取る
+      table.insert(args, 2, "--no-checkout")
+    end
+    local r = git(args)
     if not r.ok then
       warn(spec, "clone failed: " .. r.stderr)
       return nil
     end
+    if spec.subdir then
+      git({ "-C", path, "sparse-checkout", "set", "--no-cone", "--skip-checks", "/" .. spec.subdir .. "/" })
+      if not spec.rev then
+        git({ "-C", path, "reset", "--quiet", "--hard" })
+      end
+    end
+  end
+
+  if spec.subdir then
+    M.include(path, spec.subdir)
+  elseif sparse(path) then
+    -- subdir を書かない spec はリポジトリ全体を使うので、sparse-checkout をやめる
+    git({ "-C", path, "sparse-checkout", "disable" })
   end
 
   if spec.rev and head_of(path) ~= spec.rev then
