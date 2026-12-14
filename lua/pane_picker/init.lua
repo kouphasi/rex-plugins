@@ -62,7 +62,7 @@ local function picker_command()
         .. string.format(
           [[%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s '%s' || printf %%s "$PANE_PICKER_%s"]],
           key,
-          back,
+          key == "enter" and "accept-non-empty" or back,
           key:upper()
         )
     )
