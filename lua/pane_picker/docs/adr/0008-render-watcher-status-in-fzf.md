@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR 9](0009-keep-controls-responsive-during-reloads.md), which removed the event watcher.
 
 ## Context
 

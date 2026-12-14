@@ -29,7 +29,10 @@ Default `keys`:
 | `space` | Fold or unfold a session or tab |
 | `enter` | Jump to the selected pane |
 | `/` | Show the filter input |
+| `r` | Refresh the pane list |
 | `q` | Close |
+
+The picker loads the pane list when opened. Press `r` to pick up changes while it is open.
 
 ## How it works
 

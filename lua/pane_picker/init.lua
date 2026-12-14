@@ -12,10 +12,12 @@ local config = {
     enter = "select",
     ["/"] = "filter",
     q = "quit",
+    r = "refresh",
   },
 }
 
 local LIST_COMMAND = 'rex do "$REX_PANE_PICKER_DIR/list.lua"'
+local REFRESH_ACTION = 'bg-cancel+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 
 local function picker_command()
   local keys, filter_keys, footer_keys = {}, {}, {}
@@ -34,9 +36,10 @@ local function picker_command()
     down = "down",
     up = "up",
     select = "accept",
-    toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+reload:" .. LIST_COMMAND,
+    toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+" .. REFRESH_ACTION,
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
+    refresh = REFRESH_ACTION,
   }
   local command = { "bash", SCRIPT }
   local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
@@ -68,7 +71,7 @@ local function picker_command()
     )
   end
   local footer = {}
-  for _, name in ipairs({ "select", "toggle", "filter", "quit" }) do
+  for _, name in ipairs({ "select", "toggle", "filter", "refresh", "quit" }) do
     if footer_keys[name] then
       table.insert(footer, name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/"))
     end
@@ -133,7 +136,8 @@ rex.action({
     end
     local lines = {}
     local function add(kind, session_id, window_id, block_id, fold_id, text)
-      table.insert(lines, table.concat({ kind, session_id, block_id, window_id, fold_id, text }, "\t"))
+      local identity = kind == "pane" and block_id or fold_id
+      table.insert(lines, table.concat({ kind, session_id, block_id, window_id, fold_id, identity, text }, "\t"))
     end
     local function marker(id)
       return collapsed[id] and "▸ " or "▾ "
