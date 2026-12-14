@@ -1,16 +1,16 @@
 # rex_plugins
 
-プラグインを git で取ってきて `package.path` に追加し、読み込むローダー。lazy.nvim と同じく、ローダー自身もこの仕組みで更新する。
+A loader that fetches plugins with git, adds them to `package.path`, and loads them. Like lazy.nvim, it can manage itself too.
 
-## 使い方
+## Usage
 
-[リポジトリの README](../../README.md) の数行でローダーを読み込んだあと、`setup` に spec の一覧を渡す。
+After the bootstrap lines in the [repository README](../../README.md), pass a list of specs to `setup`:
 
 ```lua
 require("rex_plugins").setup({
   {
     "rin2yh/rex-plugins",
-    rev = "<コミットの SHA>",
+    rev = "<commit SHA>",
     dir = "~/workspace/rex-plugins",
     main = "pane_list",
     opts = { open_key = "cmd+p" },
@@ -18,21 +18,15 @@ require("rex_plugins").setup({
 })
 ```
 
-spec には次のキーを書ける。
+A spec takes these keys:
 
-- `[1]`: `owner/repo`（GitHub）か git の URL。
-- `rev`: 固定するコミットの SHA。
-- `dir`: 手元のディレクトリ。あればそれを読み、clone しない。
-- `name`: clone 先のディレクトリ名。省くとリポジトリ名になる。
-- `main`: 読み込むモジュール。`setup` があれば `opts` を渡して呼ぶ。
-- `opts`: `setup` に渡す表。
+- `[1]`: `owner/repo` on GitHub, or a git URL.
+- `rev`: a commit SHA to pin to.
+- `dir`: a local directory. When it exists, it is loaded instead of a clone.
+- `name`: the directory name to clone into. Defaults to the repository name.
+- `main`: the module to load. If it has `setup`, it is called with `opts`.
+- `opts`: the table passed to `setup`.
 
-同じリポジトリの別のプラグインを使うときは、`main` を変えた spec を並べる。clone は1つを共有する。
+To use several plugins from the same repository, list one spec per `main`. They share a single clone.
 
-取れない・読めないプラグインは警告のログを出して飛ばし、ほかのプラグインと Rex の起動は止めない。
-
-## テスト
-
-```sh
-./lua/rex_plugins/test/run.sh
-```
+A plugin that fails to clone or load is skipped with a warning in the log. It does not stop other plugins or Rex from starting.

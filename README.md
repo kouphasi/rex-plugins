@@ -1,15 +1,15 @@
 # rex-plugins
 
-Rex のプラグインを集めたモノレポ。各プラグインの使い方は、それぞれのディレクトリの README に書く。
+A monorepo of plugins for [Rex](https://www.superlogical.com/rex). Each plugin has its own README.
 
-| ディレクトリ | 中身 |
+| Directory | What it does |
 | --- | --- |
-| [lua/rex_plugins](lua/rex_plugins) | プラグインを git で取ってきて読み込むローダー |
-| [lua/pane_list](lua/pane_list) | 全セッション・全タブのペインを一覧して移動する |
+| [lua/rex_plugins](lua/rex_plugins) | A loader that fetches plugins with git and loads them |
+| [lua/pane_list](lua/pane_list) | Lists panes across all sessions and tabs, and jumps to the one you pick |
 
-## 入れ方
+## Installation
 
-`~/.config/rex/init.lua` の先頭に、ローダーを読み込む数行を書く。手元に clone があればそれを読み、無ければ `~/.local/share/rex/plugins` に clone する。
+Put the following at the top of `~/.config/rex/init.lua`. It uses your local clone if there is one, and otherwise clones this repository into `~/.local/share/rex/plugins`.
 
 ```lua
 local dev = os.getenv("HOME") .. "/workspace/rex-plugins"
@@ -21,19 +21,12 @@ end
 package.path = self .. "/lua/?/init.lua;" .. package.path
 ```
 
-そのあとローダーに、使うプラグインを渡す。書き方は [ローダーの README](lua/rex_plugins/README.md) を見る。
+Then pass the plugins you want to the loader. See the [loader's README](lua/rex_plugins/README.md) for the spec format.
 
-## 開発
+## Contributing
 
-ツールは [mise](https://mise.jdx.dev/) で入れる。コミットのたびに lint・フォーマットの確認・テストを走らせるには、git hooks を有効にする。
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-```sh
-mise install
-git config core.hooksPath .githooks
-```
-
-テストは Rex の Lua で動くので、`rex` コマンドが要る。
-
-## ライセンス
+## License
 
 MIT

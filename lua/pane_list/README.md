@@ -1,10 +1,10 @@
 # pane_list
 
-全セッション・全タブのペインを fzf で一覧して、選んだペインへ移動する。Activity サイドバーはタブ単位でしか出ないので、分割したペインも探せるように作った。
+Lists panes across all sessions and tabs in fzf, and jumps to the one you pick. The Activity sidebar only shows tabs, so this also finds panes inside split tabs.
 
-`fzf` と `jq` が要る。
+Requires `fzf` and `jq`.
 
-## 使い方
+## Usage
 
 ```lua
 require("rex_plugins").setup({
@@ -12,18 +12,18 @@ require("rex_plugins").setup({
 })
 ```
 
-`opts` には次のキーを書ける。
+`opts` takes these keys:
 
-- `open_key`: 一覧を開くキー。省くとキーを割り当てない。アクション `pane_list` を自分で割り当ててもよい。
-- `bounds`: 一覧を出す位置と大きさ。画面に対する割合で `{ x, y, 幅, 高さ }` と書く。既定は `{ 0.25, 0.15, 0.5, 0.6 }`。
-- `keys`: 一覧の中のキー。既定の割り当てに重ねるので、既定のキーを外すときは `false` を渡す。
+- `open_key`: the key that opens the list. Without it no key is bound; you can bind the `pane_list` action yourself.
+- `bounds`: where the list appears, as fractions of the screen: `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
+- `keys`: key bindings inside the list. They are merged over the defaults; pass `false` to remove a default key.
 
-`keys` の既定の割り当ては次のとおり。
+Default `keys`:
 
-| キー | 動作 |
+| Key | Action |
 | --- | --- |
-| `j` / `k` | 下 / 上へ移動 |
-| `space` | セッションやタブを畳む・開く |
-| `enter` | 選んだペインへ移動 |
-| `/` | 絞り込み欄を出す |
-| `q` | 閉じる |
+| `j` / `k` | Move down / up |
+| `space` | Fold or unfold a session or tab |
+| `enter` | Jump to the selected pane |
+| `/` | Show the filter input |
+| `q` | Close |
