@@ -14,14 +14,14 @@ local dev = os.getenv("HOME") .. "/workspace/rex-plugins"
 local root = os.getenv("HOME") .. "/.local/share/rex/plugins/rex-plugins"
 local self = io.open(dev) and dev or root
 if not io.open(self) then
-  rex.exec({ "git", "clone", "--filter=blob:none", "https://github.com/<owner>/rex-plugins.git", root })
+  rex.exec({ "git", "clone", "--filter=blob:none", "https://github.com/rin2yh/rex-plugins.git", root })
 end
 package.path = self .. "/lua/?/init.lua;" .. package.path
 
 require("rex_plugins").setup({
   -- rev を書くとそのコミットに固定する。dir があればそれを読み、clone しない
   {
-    "<owner>/rex-plugins",
+    "rin2yh/rex-plugins",
     rev = "<コミットの SHA>",
     dir = "~/workspace/rex-plugins",
     main = "pane_list",

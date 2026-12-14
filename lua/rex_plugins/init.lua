@@ -73,7 +73,7 @@ function M.ensure(spec)
       return dir
     end
     if not spec[1] then
-      warn(spec, dir .. " が無い")
+      warn(spec, "dir not found: " .. dir)
       return nil
     end
   end
@@ -82,7 +82,7 @@ function M.ensure(spec)
   if not exists(path) then
     local r = git({ "clone", "--filter=blob:none", url_of(spec), path })
     if not r.ok then
-      warn(spec, "clone に失敗: " .. r.stderr)
+      warn(spec, "clone failed: " .. r.stderr)
       return nil
     end
   end
@@ -94,7 +94,7 @@ function M.ensure(spec)
       r = git({ "-C", path, "checkout", "--quiet", "--detach", spec.rev })
     end
     if not r.ok then
-      warn(spec, spec.rev .. " に切り替えられない: " .. r.stderr)
+      warn(spec, "checkout " .. spec.rev .. " failed: " .. r.stderr)
     end
   end
   return path
@@ -124,7 +124,7 @@ function M.setup(specs)
           end
         end)
         if not ok then
-          warn(spec, "読み込みに失敗: " .. tostring(err))
+          warn(spec, "load failed: " .. tostring(err))
         end
       end
     end
@@ -140,7 +140,7 @@ function M.update(specs)
     if not spec.rev and exists(path) then
       local r = git({ "-C", path, "pull", "--quiet", "--ff-only" })
       if not r.ok then
-        warn(spec, "pull に失敗: " .. r.stderr)
+        warn(spec, "pull failed: " .. r.stderr)
       end
     end
   end
