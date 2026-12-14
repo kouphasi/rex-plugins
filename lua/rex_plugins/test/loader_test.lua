@@ -78,10 +78,7 @@ plugins.ensure({ src, name = "tagged", rev = "v2" })
 check("rev accepts an annotated tag", read("@WORK@/plugins/tagged/.git/HEAD"):match("^@SECOND@") ~= nil)
 check("remembers the applied rev", read("@WORK@/plugins/tagged/.git/rex_plugins_rev"):match("^v2\n@SECOND@") ~= nil)
 
-check(
-  "subdir names the clone after the plugin",
-  plugins.ensure({ src, subdir = "lua/other" }) == "@WORK@/plugins/other"
-)
+check("names the clone after the repository", plugins.ensure({ src, subdir = "lua/other" }) == "@WORK@/plugins/src")
 
 local conflict = plugins.setup({
   { src, name = "conflict", rev = "v1" },

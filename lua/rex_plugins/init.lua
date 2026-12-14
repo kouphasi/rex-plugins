@@ -52,8 +52,7 @@ local function normalize(spec)
     spec = { spec }
   end
   if not spec.name then
-    local base = spec.subdir or spec[1] or spec.dir
-    spec.name = base:gsub("%.git$", ""):gsub("/$", ""):match("([^/]+)$")
+    spec.name = (spec[1] or spec.dir):gsub("%.git$", ""):match("([^/]+)$")
   end
   return spec
 end

@@ -36,10 +36,10 @@ Do not write comments in code. Record why a decision was made, and why the alter
 
 ## Releases
 
-Tag each plugin separately as `<plugin>/vX.Y.Z`, following semantic versioning:
+The repository has one version for all plugins. Tag it as `vX.Y.Z`, following semantic versioning:
 
 ```sh
-git tag -a pane_list/v0.2.0 -m "pane_list v0.2.0"
+git tag -a v0.2.0 -m "v0.2.0"
 ```
 
 ## Commits
