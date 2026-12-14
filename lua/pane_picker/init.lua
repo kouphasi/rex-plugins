@@ -73,7 +73,7 @@ local function picker_command()
       table.insert(footer, name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/"))
     end
   end
-  table.insert(command, "--footer=" .. table.concat(footer, " | "))
+  env.PANE_PICKER_FOOTER = table.concat(footer, " | ")
   return command, env
 end
 
