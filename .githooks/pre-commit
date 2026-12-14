@@ -2,20 +2,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-comments=$(
-  {
-    git ls-files '*.lua' | while read -r f; do
-      sed -E 's/"([^"\\]|\\.)*"//g; s/'"'"'([^'"'"'\\]|\\.)*'"'"'//g' "$f" | grep -n -e '--' | sed "s|^|$f:|" || true
-    done
-    git ls-files '*.sh' '.githooks/*' | xargs grep -n -E '^[[:space:]]*#' /dev/null | grep -v -E ':1:#!|# shellcheck ' || true
-  }
-)
-if [ -n "$comments" ]; then
-  echo "Comments are not allowed. Record the reason in an ADR instead:" >&2
-  echo "$comments" >&2
-  exit 1
-fi
-
+./scripts/check-comments.sh
 mise exec -- stylua --check lua
 mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mktemp -d)"
 (
@@ -23,6 +10,8 @@ mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mkt
     unset "$name"
   done < <(git rev-parse --local-env-vars)
   for t in lua/*/test/run.sh; do
-    [ -x "$t" ] && "$t"
+    if [ -x "$t" ]; then
+      "$t"
+    fi
   done
 )

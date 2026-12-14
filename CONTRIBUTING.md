@@ -10,7 +10,6 @@ Tools are pinned in `mise.toml`. Install them and enable the git hooks:
 
 ```sh
 mise install
-mise exec -- npm ci
 git config core.hooksPath .githooks
 ```
 
@@ -21,11 +20,13 @@ The pre-commit hook runs:
 - `lua-language-server --check .` for lint
 - every `lua/*/test/run.sh`
 
-Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs commitlint.
+Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto.
+
+For pull requests, GitHub Actions runs two jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on macOS 15.
 
 ## Tests
 
-Tests run on Rex's Lua through `rex do`, so the `rex` command must be installed.
+Tests run on Rex's Lua through `rex do`. Rex requires macOS 15 or later. Install it with `brew install --cask rex-app`.
 
 ```sh
 ./lua/rex_pack/test/run.sh
