@@ -35,13 +35,15 @@ Tests run on Rex's Lua through `rex do`, so the `rex` command must be installed.
 
 Do not write comments in code. Record why a decision was made, and why the alternatives were not, as an ADR in `lua/<name>/docs/adr/NNNN-title.md`.
 
-## Releases
+## Version tags
 
-The repository has one version for all plugins. Tag it as `vX.Y.Z`, following semantic versioning:
+The repository uses one semantic version tag for all plugins. On pushes to
+`main`, tagpr opens or updates a pull request that updates `VERSION`. After it
+merges, tagpr pushes the `vX.Y.Z` tag and publishes a GitHub Release with
+generated release notes. Edit the published notes on the release page.
 
-```sh
-git tag -a v0.2.0 -m "v0.2.0"
-```
+For the workflow to open its pull request, enable **Allow GitHub Actions to
+create and approve pull requests** under **Settings → Actions → General**.
 
 ## Commits
 

@@ -1,0 +1,6 @@
+[tagpr]
+    releaseBranch = main
+	versionFile = VERSION
+	changelog = false
+	release = true
+	commitPrefix = chore:
