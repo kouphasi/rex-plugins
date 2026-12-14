@@ -35,7 +35,7 @@ local function picker_command()
     up = "up",
     select = "accept",
     toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+reload:" .. LIST_COMMAND,
-    filter = #filter_keys > 0 and "show-input+unbind(" .. filter_bindings .. ")" or "show-input",
+    filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
   }
   local command = { "bash", SCRIPT }
@@ -54,7 +54,7 @@ local function picker_command()
       table.insert(command, "--bind=" .. key .. ":" .. action)
     end
   end
-  local back = #filter_keys > 0 and "hide-input+rebind(" .. filter_bindings .. ")" or "hide-input"
+  local back = "hide-input+toggle-track" .. (#filter_keys > 0 and "+rebind(" .. filter_bindings .. ")" or "")
   for _, key in ipairs({ "enter", "esc" }) do
     table.insert(
       command,
