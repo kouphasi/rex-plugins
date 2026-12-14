@@ -1,7 +1,7 @@
 local LABEL = "Panes"
 local picker_blocks = {}
 
-local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_list.sh"
+local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_picker.sh"
 
 local config = {
   bounds = { 0.25, 0.15, 0.5, 0.6 },
@@ -72,8 +72,8 @@ local function describe_block(session_id, block)
 end
 
 rex.action({
-  name = "pane_list_lines",
-  title = "List Panes for the Pane List",
+  name = "pane_picker_lines",
+  title = "List Panes for the Pane Picker",
   args = { collapsed = "string?" },
   run = function(_, args)
     local collapsed = {}
@@ -158,8 +158,8 @@ rex.action({
 })
 
 rex.action({
-  name = "pane_list",
-  title = "Toggle Pane List",
+  name = "pane_picker",
+  title = "Toggle Pane Picker",
   keywords = "pane tab session claude agent sidebar",
   run = function(ctx)
     local here
@@ -229,7 +229,7 @@ function M.setup(opts)
     config.keys[key] = action
   end
   if opts.open_key then
-    rex.bind(opts.open_key, "pane_list")
+    rex.bind(opts.open_key, "pane_picker")
   end
 end
 

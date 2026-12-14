@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
-export REX_PANE_FOLDS="${TMPDIR:-/tmp/}rex-pane-list-$$.folds"
+export REX_PANE_FOLDS="${TMPDIR:-/tmp/}rex-pane-picker-$$.folds"
 : >"$REX_PANE_FOLDS"
-export REX_PANE_LIST_DIR="${BASH_SOURCE[0]%/*}"
-list='rex do "$REX_PANE_LIST_DIR/list.lua"'
-sock="${TMPDIR:-/tmp/}rex-pane-list-$$.sock"
+export REX_PANE_PICKER_DIR="${BASH_SOURCE[0]%/*}"
+list='rex do "$REX_PANE_PICKER_DIR/list.lua"'
+sock="${TMPDIR:-/tmp/}rex-pane-picker-$$.sock"
 
-rex do --all "$REX_PANE_LIST_DIR/watch.lua" socket="$sock" command="$list" >/dev/null &
+rex do --all "$REX_PANE_PICKER_DIR/watch.lua" socket="$sock" command="$list" >/dev/null &
 watcher=$!
 trap 'kill "$watcher" 2>/dev/null; rm -f "$REX_PANE_FOLDS" "$REX_PANE_FOLDS.tmp" "$sock"' EXIT
 
@@ -31,26 +31,26 @@ fzf_action() {
   esac
 }
 
-export PANE_LIST_ENTER=ignore PANE_LIST_ESC=ignore
+export PANE_PICKER_ENTER=ignore PANE_PICKER_ESC=ignore
 binds=()
 for b in "${bindings[@]}"; do
   key=${b%%=*} name=${b#*=}
   if ! action=$(fzf_action "$name"); then
-    echo "pane_list: unknown action '$name' in keys. Press Enter to close." >&2
+    echo "pane_picker: unknown action '$name' in keys. Press Enter to close." >&2
     read -r
     rex block close "$REX_BLOCK"
     exit 1
   fi
   case "$key" in
-  enter) PANE_LIST_ENTER=$action ;;
-  esc) PANE_LIST_ESC=$action ;;
+  enter) PANE_PICKER_ENTER=$action ;;
+  esc) PANE_PICKER_ESC=$action ;;
   *) binds+=(--bind "$key:$action") ;;
   esac
 done
 back="[ \"\$FZF_INPUT_STATE\" = enabled ] && echo 'hide-input+rebind($keys)' ||"
 binds+=(
-  --bind "enter:transform:$back printf %s \"\$PANE_LIST_ENTER\""
-  --bind "esc:transform:$back printf %s \"\$PANE_LIST_ESC\""
+  --bind "enter:transform:$back printf %s \"\$PANE_PICKER_ENTER\""
+  --bind "esc:transform:$back printf %s \"\$PANE_PICKER_ESC\""
 )
 
 footer=''
