@@ -2,3 +2,6 @@
 node = "24.22.1"
 stylua = "2.6.0"
 lua-language-server = "3.19.3"
+
+[settings]
+minimum_release_age = "7d"
