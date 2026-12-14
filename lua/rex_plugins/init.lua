@@ -8,7 +8,6 @@ local function expand(path)
   return (path:gsub("^~", HOME))
 end
 
--- Rex の Lua の os.rename は成功しても true を返さず、存在の判定に使えない。io.open はディレクトリにも成功する
 local function exists(path)
   local f = io.open(path)
   if f then
@@ -53,12 +52,34 @@ local function normalize(spec)
     spec = { spec }
   end
   if not spec.name then
-    spec.name = (spec[1] or spec.dir):gsub("%.git$", ""):match("([^/]+)$")
+    local base = spec.subdir or spec[1] or spec.dir
+    spec.name = base:gsub("%.git$", ""):gsub("/$", ""):match("([^/]+)$")
   end
   return spec
 end
 
--- git は sparse-checkout の設定を .git/config ではなく .git/config.worktree に書くため
+local function marker(path)
+  return path .. "/.git/rex_plugins_rev"
+end
+
+local function applied(path)
+  local f = io.open(marker(path))
+  if not f then
+    return nil
+  end
+  local rev, head = f:read("*l"), f:read("*l")
+  f:close()
+  return rev, head
+end
+
+local function record(path, rev)
+  local f = io.open(marker(path), "w")
+  if f then
+    f:write(rev, "\n", head_of(path) or "", "\n")
+    f:close()
+  end
+end
+
 local function sparse(path)
   for _, name in ipairs({ "config.worktree", "config" }) do
     local f = io.open(path .. "/.git/" .. name)
@@ -109,7 +130,6 @@ function M.ensure(spec)
   if not exists(path) then
     local args = { "clone", "--filter=blob:none", url_of(spec), path }
     if spec.subdir then
-      -- 普通に clone すると checkout で全プラグインの中身まで取ってしまうため
       table.insert(args, 2, "--no-checkout")
     end
     local r = git(args)
@@ -128,17 +148,19 @@ function M.ensure(spec)
   if spec.subdir then
     M.include(path, spec.subdir)
   elseif sparse(path) then
-    -- subdir を書かない spec はリポジトリ全体があることを前提にするため
     git({ "-C", path, "sparse-checkout", "disable" })
   end
 
-  if spec.rev and head_of(path) ~= spec.rev then
+  local last_rev, last_head = applied(path)
+  if spec.rev and not (last_rev == spec.rev and last_head == head_of(path)) then
     local r = git({ "-C", path, "checkout", "--quiet", "--detach", spec.rev })
     if not r.ok then
-      git({ "-C", path, "fetch", "--quiet", "origin" })
+      git({ "-C", path, "fetch", "--quiet", "--tags", "origin" })
       r = git({ "-C", path, "checkout", "--quiet", "--detach", spec.rev })
     end
-    if not r.ok then
+    if r.ok then
+      record(path, spec.rev)
+    else
       warn(spec, "checkout " .. spec.rev .. " failed: " .. r.stderr)
     end
   end
@@ -154,8 +176,14 @@ end
 
 function M.setup(specs)
   local loaded = {}
+  local revs = {}
   for _, s in ipairs(specs) do
     local spec = normalize(s)
+    if spec.rev and revs[spec.name] and revs[spec.name] ~= spec.rev then
+      warn(spec, "ignoring rev " .. spec.rev .. ": the clone is already at " .. revs[spec.name])
+      spec.rev = nil
+    end
+    revs[spec.name] = revs[spec.name] or spec.rev
     local dir = M.ensure(spec)
     if dir then
       M.add_path(dir)

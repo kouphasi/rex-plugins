@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
 
-# たたんだセッション・タブの ID。開き直したら全部展開した状態から始めたいので、一覧ペインごとに作って捨てる
 export REX_PANE_FOLDS="${TMPDIR:-/tmp/}rex-pane-list-$$.folds"
 : >"$REX_PANE_FOLDS"
-# fzf が実行するたびに折りたたみの記録を読み直したいので、ここでは展開しない
 # shellcheck disable=SC2016
 list='rex do pane_list_lines collapsed="$(tr "\n" " " <"$REX_PANE_FOLDS")" | jq -r .'
 sock="${TMPDIR:-/tmp/}rex-pane-list-$$.sock"
 
-# ポーリングせず、一覧の中身が変わりうるイベントだけで更新する。
-# rex do もクライアントの接続イベントを出すので、許可リストで絞らないと更新が止まらなくなる。
-# 一覧ペイン自身の fzf も process_changed を出すので除く
 filter='select(
   (.type | IN("session_created", "session_destroyed"))
   or (.type == "session_event" and (
@@ -22,7 +17,6 @@ filter='select(
   ))
 ) | 1'
 
-# 続けて届いたイベントは 0.3 秒まとめて 1 回の更新にする（小数秒の read -t のために bash で動かす）。fzf の待ち受け前に届いた分は失敗してよい
 rex events --all --json | jq --unbuffered "$filter" | while read -r _; do
   while read -r -t 0.3 _; do :; done
   curl -sf --unix-socket "$sock" -XPOST http://fzf -d "reload:$list" >/dev/null 2>&1 || :
@@ -35,8 +29,6 @@ read -ra bindings <<<"${REX_PANE_KEYS:-}"
 # shellcheck disable=SC2016
 toggle='if grep -qxF {5} "$REX_PANE_FOLDS"; then grep -vxF {5} "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp"; mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS"; else echo {5} >>"$REX_PANE_FOLDS"; fi'
 
-# j/k などを素で押して動かしたいので、絞り込み欄は filter で出すまで隠し、出している間は設定したキーを外す。
-# enter と esc は絞り込みを終えるのに使うため外さず、絞り込み中かどうかで動作を変える
 keys=''
 for b in "${bindings[@]}"; do
   case "${b%%=*}" in enter | esc) ;; *) keys="${keys:+$keys,}${b%%=*}" ;; esac
@@ -53,7 +45,6 @@ fzf_action() {
   esac
 }
 
-# transform の出力に埋め込むと引用符が入れ子になるので、環境変数で渡す
 export PANE_LIST_ENTER=ignore PANE_LIST_ESC=ignore
 binds=()
 for b in "${bindings[@]}"; do
@@ -77,7 +68,6 @@ binds+=(
 )
 
 footer=''
-# 上下の移動は見れば分かるので、一覧の邪魔にならないよう説明から外す
 for name in select toggle filter quit; do
   ks=''
   for b in "${bindings[@]}"; do
@@ -100,10 +90,8 @@ if [ -n "$selected" ]; then
   session=$(printf '%s' "$selected" | cut -f1)
   block=$(printf '%s' "$selected" | cut -f2)
   window=$(printf '%s' "$selected" | cut -f3)
-  # rex focus だけではサーバー側のフォーカスしか移らず、アプリの画面は切り替わらない
   rex focus -s "$session" "$block" &&
     rex -C "$REX_PANE_CLIENT" "do" session.select session_id="$session" window_id="$window" >/dev/null
 fi
 
-# fzf が中断（q）で終わると終了コードが 0 以外になり、Rex がペインを残すことがあるので明示的に閉じる
 rex block close "$REX_BLOCK"

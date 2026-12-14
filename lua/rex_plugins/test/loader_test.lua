@@ -72,6 +72,26 @@ plugins.ensure({ src, name = "sparse3", subdir = "lua/hello" })
 plugins.ensure({ src, name = "sparse3" })
 check("spec without subdir checks out the whole repo", exists("@WORK@/plugins/sparse3/lua/other/init.lua"))
 
+plugins.ensure({ src, name = "tagged", rev = "v1" })
+check("rev accepts a tag", read("@WORK@/plugins/tagged/.git/HEAD"):match("^@FIRST@") ~= nil)
+plugins.ensure({ src, name = "tagged", rev = "v2" })
+check("rev accepts an annotated tag", read("@WORK@/plugins/tagged/.git/HEAD"):match("^@SECOND@") ~= nil)
+check("remembers the applied rev", read("@WORK@/plugins/tagged/.git/rex_plugins_rev"):match("^v2\n@SECOND@") ~= nil)
+
+check(
+  "subdir names the clone after the plugin",
+  plugins.ensure({ src, subdir = "lua/other" }) == "@WORK@/plugins/other"
+)
+
+local conflict = plugins.setup({
+  { src, name = "conflict", rev = "v1" },
+  { src, name = "conflict", rev = "v2" },
+})
+check(
+  "the first rev wins for a shared clone",
+  conflict.conflict ~= nil and read("@WORK@/plugins/conflict/.git/HEAD"):match("^@FIRST@") ~= nil
+)
+
 if failures > 0 then
   error(failures .. " test(s) failed")
 end

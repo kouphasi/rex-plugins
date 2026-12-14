@@ -1,4 +1,3 @@
--- タブ単位でしか出ない Activity サイドバーでは、分割したペインが見えないため自作している
 local LABEL = "Panes"
 
 local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_list.sh"
@@ -51,7 +50,6 @@ local function describe_block(session_id, block)
   local title = t and t.title ~= "" and t.title
   pane.state = r and r.state
   pane.detail = r and r.msg
-  -- process は祖先プロセスまで調べるので重い。タイトルとエージェントの作業内容がそろっていれば不要
   local fg
   if not (title and pane.detail) then
     local p = block_method(session_id, block.block_id, "process")
@@ -64,20 +62,16 @@ local function describe_block(session_id, block)
   return pane
 end
 
--- rex do はサーバー側で動き、print は呼び出し元に届かないので、行は戻り値で返す
 rex.action({
   name = "pane_list_lines",
   title = "List Panes for the Pane List",
   args = { collapsed = "string?" },
   run = function(_, args)
-    -- fzf に折りたたみの機能はないので、たたんだセッション・タブの ID を受け取って行を作り直す
     local collapsed = {}
     for id in ((args and args.collapsed) or ""):gmatch("%S+") do
       collapsed[id] = true
     end
     local lines = {}
-    -- 行 ID（種類とブロック ID）を分けるのは、見出し行とペイン行が同じブロックを指すと
-    -- fzf が更新後に選択位置を取り違えるため
     local function add(kind, session_id, window_id, block_id, fold_id, text)
       table.insert(lines, table.concat({ kind, session_id, block_id, window_id, fold_id, text }, "\t"))
     end
@@ -110,7 +104,6 @@ rex.action({
           end
           if not session_folded then
             local tab_folded = collapsed[w.window_id]
-            -- たたんだタブはペインを表示しないので、重い block.method はタブ名に要るペインだけにする
             local panes, focused = {}, nil
             if not tab_folded then
               for _, b in ipairs(blocks) do
@@ -122,7 +115,6 @@ rex.action({
               end
             end
             focused = focused or describe_block(s.session_id, focused_block)
-            -- 名前を付けていないタブかどうかを見分ける API がないため、既定名の書式で判定する
             local name = w.label
             if not name or name:match("^Window %x+$") then
               name = focused.title
@@ -146,7 +138,6 @@ rex.action({
         end
       end
       if session_line then
-        -- タブ数はセッションの全タブを見終えるまで分からないので、見出しは後から埋める
         local header = marker(s.session_id) .. "■ " .. (s.label or "session")
         if session_folded then
           header = header .. color("2", string.format(" (%d tabs)", tab_count))
@@ -158,8 +149,6 @@ rex.action({
   end,
 })
 
--- 押したタブに一覧があれば閉じ、なければ開く。ほかの場所に残った一覧は、見えないまま
--- イベント監視を続けるので、どのセッションのものでも閉じる
 rex.action({
   name = "pane_list",
   title = "Toggle Pane List",
@@ -201,8 +190,6 @@ rex.action({
           label = LABEL,
           options = {
             command = { "bash", SCRIPT },
-            -- 一覧ペインの中から rex を呼ぶと CLI のクライアントになり、アプリの画面を切り替えられない。
-            -- 押したアプリを宛先にするため、そのクライアント ID を渡す
             env = { REX_PANE_CLIENT = ctx.client_id, REX_PANE_KEYS = keys_env() },
           },
         },
