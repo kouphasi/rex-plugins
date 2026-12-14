@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# ローダーを手元の git リポジトリで動かして確かめる。Rex の Lua でしか動かないので rex do で走らせる
+# ローダーは Rex の Lua にしかない rex.exec などを使うため、rex do で走らせる
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# 読み込まれたら setup の引数をファイルに書くだけのプラグイン
 src="$work/src"
 mkdir -p "$src/lua/hello"
 cat >"$src/lua/hello/init.lua" <<EOF

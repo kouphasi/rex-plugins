@@ -30,7 +30,7 @@ A spec takes these keys:
 
 To use several plugins from the same repository, list one spec per `main`. They share a single clone.
 
-To take just one plugin from this repository without the loader or the other plugins, use `subdir`:
+To check out just one plugin from this repository, without the other plugins, use `subdir`:
 
 ```lua
 { "rin2yh/rex-plugins", subdir = "lua/pane_list", main = "pane_list", opts = { open_key = "cmd+p" } }

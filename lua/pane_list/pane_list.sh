@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# pane_list.lua の一覧ペインで動く。fzf で選んだペインへ移動する
 
 # たたんだセッション・タブの ID。開き直したら全部展開した状態から始めたいので、一覧ペインごとに作って捨てる
 export REX_PANE_FOLDS="${TMPDIR:-/tmp/}rex-pane-list-$$.folds"

@@ -1,9 +1,3 @@
--- Rex のプラグインを git で取ってきて読み込む。init.lua から setup に一覧を渡す。
---
---   require("rex_plugins").setup({
---     { "owner/repo", rev = "<コミットの SHA>", main = "mod", opts = { ... } },
---     { "owner/dev", dir = "~/workspace/dev" }, -- dir があればそれを読み、clone しない
---   })
 local M = {}
 
 local HOME = os.getenv("HOME")
@@ -14,7 +8,7 @@ local function expand(path)
   return (path:gsub("^~", HOME))
 end
 
--- Rex の Lua では io.open がディレクトリにも成功する。os.rename は成功時に true を返さないので使わない
+-- Rex の Lua の os.rename は成功しても true を返さず、存在の判定に使えない。io.open はディレクトリにも成功する
 local function exists(path)
   local f = io.open(path)
   if f then
@@ -64,7 +58,7 @@ local function normalize(spec)
   return spec
 end
 
--- git は sparse-checkout の設定を .git/config.worktree に書く
+-- git は sparse-checkout の設定を .git/config ではなく .git/config.worktree に書くため
 local function sparse(path)
   for _, name in ipairs({ "config.worktree", "config" }) do
     local f = io.open(path .. "/.git/" .. name)
@@ -79,7 +73,6 @@ local function sparse(path)
   return false
 end
 
--- sparse-checkout の clone に subdir を加える。全体を checkout した clone は何もしない
 function M.include(path, subdir)
   if not sparse(path) then
     return
@@ -99,7 +92,6 @@ function M.include(path, subdir)
   git({ "-C", path, "sparse-checkout", "add", "--skip-checks", pattern })
 end
 
--- 読み込むディレクトリを返す。用意できなければ nil
 function M.ensure(spec)
   spec = normalize(spec)
   if spec.dir then
@@ -117,7 +109,7 @@ function M.ensure(spec)
   if not exists(path) then
     local args = { "clone", "--filter=blob:none", url_of(spec), path }
     if spec.subdir then
-      -- 中身の取得を checkout まで遅らせ、sparse-checkout で選んだディレクトリの分だけ取る
+      -- 普通に clone すると checkout で全プラグインの中身まで取ってしまうため
       table.insert(args, 2, "--no-checkout")
     end
     local r = git(args)
@@ -136,7 +128,7 @@ function M.ensure(spec)
   if spec.subdir then
     M.include(path, spec.subdir)
   elseif sparse(path) then
-    -- subdir を書かない spec はリポジトリ全体を使うので、sparse-checkout をやめる
+    -- subdir を書かない spec はリポジトリ全体があることを前提にするため
     git({ "-C", path, "sparse-checkout", "disable" })
   end
 
@@ -160,7 +152,6 @@ function M.add_path(dir)
   end
 end
 
--- 一覧のプラグインを用意して読み込む。用意できたプラグインの名前とディレクトリを返す
 function M.setup(specs)
   local loaded = {}
   for _, s in ipairs(specs) do
@@ -185,7 +176,6 @@ function M.setup(specs)
   return loaded
 end
 
--- git pull で全プラグインを最新にする。rev を固定したものは対象外
 function M.update(specs)
   for _, s in ipairs(specs) do
     local spec = normalize(s)

@@ -1,5 +1,4 @@
--- 全セッション・全タブのペインを一覧して移動する。タブ単位でしか出ない Activity サイドバーでは
--- 分割したペインが見えないため自作している
+-- タブ単位でしか出ない Activity サイドバーでは、分割したペインが見えないため自作している
 local LABEL = "Panes"
 
 local SCRIPT = debug.getinfo(1, "S").source:match("^@?(.*/)") .. "pane_list.sh"
@@ -214,7 +213,6 @@ rex.action({
 
 local M = {}
 
--- keys は既定の割り当てに重ねるので、既定のキーを外すときは false を渡す
 function M.setup(opts)
   opts = opts or {}
   config.bounds = opts.bounds or config.bounds

@@ -1,4 +1,3 @@
--- lua/rex_plugins/test/run.sh が @...@ を埋めてから rex do で走らせる
 package.path = "@REPO@/lua/?/init.lua;" .. package.path
 local plugins = require("rex_plugins")
 plugins.root = "@WORK@/plugins"
