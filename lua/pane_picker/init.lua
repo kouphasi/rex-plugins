@@ -15,15 +15,66 @@ local config = {
   },
 }
 
-local function keys_env()
-  local pairs_ = {}
+local LIST_COMMAND = 'rex do "$REX_PANE_PICKER_DIR/list.lua"'
+
+local function picker_command()
+  local keys, filter_keys, footer_keys = {}, {}, {}
   for key, action in pairs(config.keys) do
     if action then
-      table.insert(pairs_, key .. "=" .. action)
+      table.insert(keys, key)
+      if key ~= "enter" and key ~= "esc" then
+        table.insert(filter_keys, key)
+      end
     end
   end
-  table.sort(pairs_)
-  return table.concat(pairs_, " ")
+  table.sort(keys)
+  table.sort(filter_keys)
+  local filter_bindings = table.concat(filter_keys, ",")
+  local actions = {
+    down = "down",
+    up = "up",
+    select = "accept",
+    toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+reload:" .. LIST_COMMAND,
+    filter = #filter_keys > 0 and "show-input+unbind(" .. filter_bindings .. ")" or "show-input",
+    quit = "abort",
+  }
+  local command = { "bash", SCRIPT }
+  local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
+  for _, key in ipairs(keys) do
+    local name = config.keys[key]
+    local action = actions[name]
+    if not action then
+      error("pane_picker: unknown action '" .. tostring(name) .. "' in keys", 0)
+    end
+    footer_keys[name] = footer_keys[name] or {}
+    table.insert(footer_keys[name], key)
+    if key == "enter" or key == "esc" then
+      env["PANE_PICKER_" .. key:upper()] = action
+    else
+      table.insert(command, "--bind=" .. key .. ":" .. action)
+    end
+  end
+  local back = #filter_keys > 0 and "hide-input+rebind(" .. filter_bindings .. ")" or "hide-input"
+  for _, key in ipairs({ "enter", "esc" }) do
+    table.insert(
+      command,
+      "--bind="
+        .. string.format(
+          [[%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s '%s' || printf %%s "$PANE_PICKER_%s"]],
+          key,
+          back,
+          key:upper()
+        )
+    )
+  end
+  local footer = {}
+  for _, name in ipairs({ "select", "toggle", "filter", "quit" }) do
+    if footer_keys[name] then
+      table.insert(footer, name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/"))
+    end
+  end
+  table.insert(command, "--footer=" .. table.concat(footer, " | "))
+  return command, env
 end
 
 local ESC = string.char(27)
@@ -197,6 +248,8 @@ rex.action({
     if closed[here] then
       return
     end
+    local command, env = picker_command()
+    env.REX_PANE_CLIENT = ctx.client_id
     local picker, err = rex.session.new_layer({
       session_id = ctx.session_id,
       window_id = here,
@@ -207,8 +260,8 @@ rex.action({
           flavor = "com.superlogical.terminal.shell",
           label = LABEL,
           options = {
-            command = { "bash", SCRIPT },
-            env = { REX_PANE_CLIENT = ctx.client_id, REX_PANE_KEYS = keys_env() },
+            command = command,
+            env = env,
           },
         },
       },
