@@ -4,6 +4,9 @@ Lists panes across all sessions and tabs in fzf, and jumps to the one you pick. 
 
 Requires `fzf` and `jq`.
 
+> [!IMPORTANT]
+> Enable **Remote Control** in Rex under **Settings → General → Client Info** so the picker can switch the app to the selected session and tab.
+
 ## Usage
 
 ```lua
