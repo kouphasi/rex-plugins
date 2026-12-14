@@ -1,0 +1,149 @@
+-- Rex のプラグインを git で取ってきて読み込む。init.lua から setup に一覧を渡す。
+--
+--   require("rex_plugins").setup({
+--     { "owner/repo", rev = "<コミットの SHA>", main = "mod", opts = { ... } },
+--     { "owner/dev", dir = "~/workspace/dev" }, -- dir があればそれを読み、clone しない
+--   })
+local M = {}
+
+local HOME = os.getenv("HOME")
+
+M.root = HOME .. "/.local/share/rex/plugins"
+
+local function expand(path)
+  return (path:gsub("^~", HOME))
+end
+
+-- Rex の Lua では io.open がディレクトリにも成功する。os.rename は成功時に true を返さないので使わない
+local function exists(path)
+  local f = io.open(path)
+  if f then
+    f:close()
+    return true
+  end
+  return false
+end
+
+local function git(args)
+  local cmd = { "git" }
+  for _, a in ipairs(args) do
+    table.insert(cmd, a)
+  end
+  return rex.exec(cmd)
+end
+
+local function warn(spec, msg)
+  rex.log("warn", "rex_plugins: " .. spec.name .. ": " .. msg)
+end
+
+local function url_of(spec)
+  local src = spec[1]
+  if src:match("^[%w.+-]+://") or src:match("^git@") or src:sub(1, 1) == "/" then
+    return src
+  end
+  return "https://github.com/" .. src .. ".git"
+end
+
+local function head_of(path)
+  local f = io.open(path .. "/.git/HEAD")
+  if not f then
+    return nil
+  end
+  local head = f:read("*l")
+  f:close()
+  return head
+end
+
+local function normalize(spec)
+  if type(spec) == "string" then
+    spec = { spec }
+  end
+  if not spec.name then
+    spec.name = (spec[1] or spec.dir):gsub("%.git$", ""):match("([^/]+)$")
+  end
+  return spec
+end
+
+-- 読み込むディレクトリを返す。用意できなければ nil
+function M.ensure(spec)
+  spec = normalize(spec)
+  if spec.dir then
+    local dir = expand(spec.dir)
+    if exists(dir) then
+      return dir
+    end
+    if not spec[1] then
+      warn(spec, dir .. " が無い")
+      return nil
+    end
+  end
+
+  local path = M.root .. "/" .. spec.name
+  if not exists(path) then
+    local r = git({ "clone", "--filter=blob:none", url_of(spec), path })
+    if not r.ok then
+      warn(spec, "clone に失敗: " .. r.stderr)
+      return nil
+    end
+  end
+
+  if spec.rev and head_of(path) ~= spec.rev then
+    local r = git({ "-C", path, "checkout", "--quiet", "--detach", spec.rev })
+    if not r.ok then
+      git({ "-C", path, "fetch", "--quiet", "origin" })
+      r = git({ "-C", path, "checkout", "--quiet", "--detach", spec.rev })
+    end
+    if not r.ok then
+      warn(spec, spec.rev .. " に切り替えられない: " .. r.stderr)
+    end
+  end
+  return path
+end
+
+function M.add_path(dir)
+  local entry = dir .. "/lua/?.lua;" .. dir .. "/lua/?/init.lua;"
+  if not package.path:find(entry, 1, true) then
+    package.path = entry .. package.path
+  end
+end
+
+-- 一覧のプラグインを用意して読み込む。用意できたプラグインの名前とディレクトリを返す
+function M.setup(specs)
+  local loaded = {}
+  for _, s in ipairs(specs) do
+    local spec = normalize(s)
+    local dir = M.ensure(spec)
+    if dir then
+      M.add_path(dir)
+      loaded[spec.name] = dir
+      if spec.main then
+        local ok, err = pcall(function()
+          local mod = require(spec.main)
+          if mod.setup then
+            mod.setup(spec.opts or {})
+          end
+        end)
+        if not ok then
+          warn(spec, "読み込みに失敗: " .. tostring(err))
+        end
+      end
+    end
+  end
+  return loaded
+end
+
+-- git pull で全プラグインを最新にする。rev を固定したものは対象外
+function M.update(specs)
+  for _, s in ipairs(specs) do
+    local spec = normalize(s)
+    local path = M.root .. "/" .. spec.name
+    if not spec.rev and exists(path) then
+      local r = git({ "-C", path, "pull", "--quiet", "--ff-only" })
+      if not r.ok then
+        warn(spec, "pull に失敗: " .. r.stderr)
+      end
+    end
+  end
+end
+
+return M
