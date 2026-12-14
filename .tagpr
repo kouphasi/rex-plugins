@@ -4,3 +4,4 @@
 	changelog = false
 	release = true
 	commitPrefix = chore:
+	vPrefix = true
