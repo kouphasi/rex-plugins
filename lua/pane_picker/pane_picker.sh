@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 
-min_fzf=0.73.0
 fzf_version=$(fzf --version 2>/dev/null)
 fzf_version=${fzf_version%% *}
 IFS=. read -r major minor _ <<<"$fzf_version"
-if ! [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] || ((major == 0 && minor < 73)); then
-  printf 'pane_picker requires fzf %s or later (found: %s).\nPress any key to close.' "$min_fzf" "${fzf_version:-none}"
-  read -rsn1
-  rex block close "$REX_BLOCK"
-  exit 1
+footer=${PANE_PICKER_FOOTER:-}
+refresh_binds=()
+if [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && ((major == 0 && minor < 73)); then
+  footer="fzf $fzf_version drops reloads from bg-transform (fixed in 0.73.0). Refresh and fold are off."
+  if [ -n "${PANE_PICKER_BASIC_FOOTER:-}" ]; then
+    footer+=$'\n'"$PANE_PICKER_BASIC_FOOTER"
+  fi
+elif [ -n "${PANE_PICKER_REFRESH_BINDS:-}" ]; then
+  while IFS= read -r bind; do
+    refresh_binds+=("$bind")
+  done <<<"$PANE_PICKER_REFRESH_BINDS"
 fi
 
 state=$(mktemp -d "${TMPDIR:-/tmp/}rex-pane-picker.XXXXXX") || exit 1
@@ -22,8 +27,8 @@ trap 'rm -rf "$state"' EXIT
 selected=$(
   FZF_DEFAULT_COMMAND="$list" fzf --ansi --no-sort --track --id-nth=1,2,6 --delimiter='\t' --with-nth=7 --accept-nth=2,3,4 \
     --layout=reverse --info=inline-right --prompt='❯ ' --pointer='▶' --highlight-line \
-    --footer="${PANE_PICKER_FOOTER:-}" --footer-border=top \
-    --no-input "$@"
+    --footer="$footer" --footer-border=top \
+    --no-input "$@" "${refresh_binds[@]}"
 )
 
 if [ -n "$selected" ]; then

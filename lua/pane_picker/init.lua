@@ -18,6 +18,7 @@ local config = {
 
 local LIST_COMMAND = 'rex do "$REX_PANE_PICKER_DIR/list.lua"'
 local REFRESH_ACTION = 'bg-cancel+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local REFRESHES = { toggle = true, refresh = true }
 
 local function picker_command()
   local keys, filter_keys, footer_keys = {}, {}, {}
@@ -43,6 +44,7 @@ local function picker_command()
   }
   local command = { "bash", SCRIPT }
   local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
+  local refresh_binds = {}
   for _, key in ipairs(keys) do
     local name = config.keys[key]
     local action = actions[name]
@@ -53,6 +55,8 @@ local function picker_command()
     table.insert(footer_keys[name], key)
     if key == "enter" or key == "esc" then
       env["PANE_PICKER_" .. key:upper()] = action
+    elseif REFRESHES[name] then
+      table.insert(refresh_binds, "--bind=" .. key .. ":" .. action)
     else
       table.insert(command, "--bind=" .. key .. ":" .. action)
     end
@@ -70,13 +74,19 @@ local function picker_command()
         )
     )
   end
-  local footer = {}
+  local footer, basic_footer = {}, {}
   for _, name in ipairs({ "select", "toggle", "filter", "refresh", "quit" }) do
     if footer_keys[name] then
-      table.insert(footer, name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/"))
+      local hint = name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/")
+      table.insert(footer, hint)
+      if not REFRESHES[name] then
+        table.insert(basic_footer, hint)
+      end
     end
   end
   env.PANE_PICKER_FOOTER = table.concat(footer, " | ")
+  env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, " | ")
+  env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
   return command, env
 end
 
