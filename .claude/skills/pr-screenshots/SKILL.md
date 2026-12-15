@@ -89,10 +89,9 @@ Check that they show the intended state and nothing private.
 
 ## 6. Attach to the PR body
 
-Write the whole body in `$S/pr/body.md` following `.github/pull_request_template.md`.
-Reference the images by relative path.
-`gh` uploads them and rewrites the references to `user-attachments` URLs.
-Write the alt text in Japanese and describe what the image shows.
+For an existing PR, save its current body in `$S/pr/body.md` and add the
+Screenshots section from `.github/pull_request_template.md`. Reference the
+images by relative path and describe each image in Japanese alt text.
 
 ```markdown
 ## Screenshots
@@ -106,9 +105,23 @@ Write the alt text in Japanese and describe what the image shows.
 ![変更後。r を押すとフッターが Refreshing... に変わる](./after.png)
 ```
 
+Check that `gh pr edit --help` lists `--attach`. If the flag is missing, use a
+current binary from the [official GitHub CLI releases](https://github.com/cli/cli/releases)
+in the scratch directory, or upload through the PR editor in a signed-in browser.
+Keep screenshots out of Git commits and branches.
+
 ```sh
-cd "$S/pr" && gh pr edit <number> --body-file body.md --attach ./before.png --attach ./after.png
+repo=$(gh repo view --json nameWithOwner -q .nameWithOwner)
+gh_bin=${GH_ATTACH_BIN:-$(command -v gh)}
+(cd "$S/pr" && "$gh_bin" pr edit <number> --repo "$repo" --body-file body.md \
+  --attach ./before.png --attach ./after.png)
+"$gh_bin" pr view <number> --repo "$repo" --json body --jq .body
 ```
+
+Set `GH_ATTACH_BIN` to the absolute path of a downloaded binary. Verify that the
+published body has two `github.com/user-attachments/assets/` links and that each
+one loads. If an uploaded image fails to load, re-upload that image and replace
+its link.
 
 ## 7. Clean up
 

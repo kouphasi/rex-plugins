@@ -5,11 +5,10 @@ export REX_PANE_PICKER_STATE="$state"
 export REX_PANE_FOLDS="$state/folds"
 : >"$REX_PANE_FOLDS"
 export REX_PANE_PICKER_DIR="${BASH_SOURCE[0]%/*}"
-list='rex do "$REX_PANE_PICKER_DIR/list.lua"'
 trap 'rm -rf "$state"' EXIT
 
 selected=$(
-  FZF_DEFAULT_COMMAND="$list" fzf --ansi --no-sort --track --id-nth=1,2,6 --delimiter='\t' --with-nth=7 --accept-nth=2,3,4 \
+  FZF_DEFAULT_COMMAND=: fzf --ansi --no-sort --track --id-nth=1,2,6 --delimiter='\t' --with-nth=7 --accept-nth=2,3,4 \
     --layout=reverse --info=inline-right --prompt='❯ ' --pointer='▶' --highlight-line \
     --footer="${PANE_PICKER_FOOTER:-}" --footer-border=top \
     --no-input "$@"

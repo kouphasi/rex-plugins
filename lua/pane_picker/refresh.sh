@@ -1,5 +1,40 @@
 #!/usr/bin/env bash
 
+case "${1:-}" in
+  toggle)
+    case "$2" in
+      session|tab)
+        awk -v id="$3" '
+          $0 == id { found = 1; next }
+          { print }
+          END { if (!found) print id }
+        ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
+          mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
+          printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+        ;;
+    esac
+    exit
+    ;;
+  render)
+    awk -F '\t' '
+      FILENAME == ARGV[1] { folded[$0] = 1; next }
+      NF < 8 || ($1 != "session" && $2 in folded) || ($1 == "pane" && $4 in folded) { next }
+      {
+        prefix = $1 FS $2 FS $3 FS $4 FS $5 FS $6 FS
+        if ($1 != "pane" && $5 in folded) {
+          text = $7
+          gsub(/%09/, FS, text)
+          gsub(/%25/, "%", text)
+        } else {
+          text = substr($0, length(prefix) + length($7) + 2)
+        }
+        print prefix text
+      }
+    ' "$REX_PANE_FOLDS" "$REX_PANE_PICKER_STATE/list"
+    exit
+    ;;
+esac
+
 restore_footer() {
   printf 'change-footer:%s\n' "$PANE_PICKER_FOOTER"
 }
@@ -18,7 +53,7 @@ worker_status=$?
 trap - TERM INT HUP
 
 if [ "$worker_status" -eq 0 ]; then
-  printf 'reload-sync(snapshot="$REX_PANE_PICKER_STATE/%s"; cat "$snapshot"; rm -f "$snapshot")+change-footer:%s\n' \
+  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)+change-footer:%s\n' \
     "${snapshot##*/}" "$PANE_PICKER_FOOTER"
 else
   rm -f "$snapshot"
