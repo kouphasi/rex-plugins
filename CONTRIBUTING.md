@@ -46,6 +46,9 @@ After the release pull request merges, tagpr pushes the `vX.Y.Z` tag and
 publishes a GitHub Release with generated release notes. Edit the published
 notes on the release page.
 
+Apply the `skip-release-notes` label to development-only pull requests to omit
+them from the generated release notes.
+
 For the workflow to open its pull request, enable **Allow GitHub Actions to
 create and approve pull requests** under **Settings → Actions → General**.
 
