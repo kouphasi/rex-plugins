@@ -43,4 +43,6 @@ if [ -n "$selected" ]; then
     rex -C "$REX_PANE_CLIENT" "do" session.select session_id="$session" window_id="$window" >/dev/null
 fi
 
-rex block close "$REX_BLOCK"
+if [ -n "${REX_BLOCK:-}" ]; then
+  rex block close "$REX_BLOCK"
+fi
