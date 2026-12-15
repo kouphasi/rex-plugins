@@ -2,7 +2,7 @@
 
 Pick a pane from any session or tab in fzf and jump to it. You can select individual panes in split tabs.
 
-Requires `fzf`.
+Requires `fzf`. Refresh (`r`) requires fzf 0.73.0+. On older versions, refresh is disabled with a footer warning; all other keys work as usual.
 
 > [!IMPORTANT]
 > Enable **Remote Control** in Rex under **Settings → General → Client Info** to jump to the selected pane. See [How it works](#how-it-works).

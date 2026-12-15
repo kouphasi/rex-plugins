@@ -47,3 +47,5 @@ toggle tab w1
 toggle tab w1
 toggle tab w1
 assert_render 'Apply every toggle to the same row' "$(cut -f8- "$snapshot")"
+
+bash "$REX_PANE_PICKER_DIR/test/old_fzf.sh"
