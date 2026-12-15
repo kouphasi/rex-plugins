@@ -38,10 +38,13 @@ Do not write comments in code. Record why a decision was made, and why the alter
 
 ## Version tags
 
-The repository uses one semantic version tag for all plugins. On pushes to
-`main`, tagpr opens or updates a pull request that updates `VERSION`. After it
-merges, tagpr pushes the `vX.Y.Z` tag and publishes a GitHub Release with
-generated release notes. Edit the published notes on the release page.
+The repository uses one semantic version tag for all plugins. Tagpr opens or
+updates a pull request that updates `VERSION` when a push to `main` includes
+any file outside the exclusions in [the tagpr workflow](.github/workflows/tagpr.yml).
+The exclusions cover documentation, agent files, tests, and development tooling.
+After the release pull request merges, tagpr pushes the `vX.Y.Z` tag and
+publishes a GitHub Release with generated release notes. Edit the published
+notes on the release page.
 
 For the workflow to open its pull request, enable **Allow GitHub Actions to
 create and approve pull requests** under **Settings → Actions → General**.
