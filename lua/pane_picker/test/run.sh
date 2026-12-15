@@ -48,45 +48,4 @@ toggle tab w1
 toggle tab w1
 assert_render 'Apply every toggle to the same row' "$(cut -f8- "$snapshot")"
 
-stubs="$REX_PANE_PICKER_STATE/bin"
-mkdir -p "$stubs"
-{
-  echo '#!/usr/bin/env bash'
-  cat <<'STUB'
-if [ "${1:-}" = --version ]; then
-  echo '0.72.0 (stub)'
-  exit
-fi
-for arg in "$@"; do
-  case "$arg" in
-    --bind=*bg-transform*)
-      printf 'bg-transform: %s\n' "$arg" >>"$PANE_PICKER_TEST_OUT"
-      ;;
-    --bind=enter:transform:* | --bind=esc:transform:*)
-      key=${arg#--bind=}
-      key=${key%%:*}
-      for input in disabled enabled; do
-        printf '%s %s: %s\n' "$key" "$input" "$(FZF_INPUT_STATE=$input bash -c "${arg#--bind=*:transform:}")" >>"$PANE_PICKER_TEST_OUT"
-      done
-      ;;
-  esac
-done
-STUB
-} >"$stubs/fzf"
-printf '%s\n' '#!/usr/bin/env bash' >"$stubs/rex"
-chmod +x "$stubs/fzf" "$stubs/rex"
-
-sed "s|@DIR@|$REX_PANE_PICKER_DIR|g; s|@OUT@|$REX_PANE_PICKER_STATE/picker.sh|g" \
-  "$REX_PANE_PICKER_DIR/test/picker_command.lua" >"$REX_PANE_PICKER_STATE/picker_command.lua"
-rex do "$REX_PANE_PICKER_STATE/picker_command.lua"
-
-export PANE_PICKER_TEST_OUT="$REX_PANE_PICKER_STATE/old_fzf.out"
-: >"$PANE_PICKER_TEST_OUT"
-env -u REX_BLOCK PATH="$stubs:$PATH" bash "$REX_PANE_PICKER_STATE/picker.sh"
-
-expected=$'enter disabled: ignore\nenter enabled: accept-non-empty\nesc disabled: ignore\nesc enabled: hide-input+toggle-track+rebind(/,j,k,q,r,space)'
-actual=$(cat "$PANE_PICKER_TEST_OUT")
-if [ "$actual" != "$expected" ]; then
-  printf 'FAIL: %s\nExpected:\n%s\nActual:\n%s\n' 'Turn off refresh on enter and esc outside filter mode on fzf 0.72' "$expected" "$actual" >&2
-  exit 1
-fi
+bash "$REX_PANE_PICKER_DIR/test/old_fzf.sh"

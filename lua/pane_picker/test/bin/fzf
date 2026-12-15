@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+if [ "${1:-}" = --version ]; then
+  echo '0.72.0 (stub)'
+  exit
+fi
+for arg in "$@"; do
+  case "$arg" in
+    --bind=enter:transform:* | --bind=esc:transform:*)
+      key=${arg#--bind=}
+      key=${key%%:*}
+      for input in disabled enabled; do
+        printf '%s %s: %s\n' "$key" "$input" "$(FZF_INPUT_STATE=$input bash -c "${arg#--bind=*:transform:}")"
+      done
+      ;;
+  esac
+done >>"$FZF_STUB_OUT"

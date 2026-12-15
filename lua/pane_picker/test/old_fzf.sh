@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+test_dir=$(cd "$(dirname "$0")" && pwd)
+out=$(mktemp)
+trap 'rm -f "$out"' EXIT
+
+refresh='bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+
+filter_bind() {
+  printf -- '--bind=%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s %s || printf %%s "$PANE_PICKER_%s"' "$1" "$2" "$3"
+}
+
+env -u REX_BLOCK PATH="$test_dir/bin:$PATH" FZF_STUB_OUT="$out" \
+  PANE_PICKER_REFRESH_ACTION="$refresh" PANE_PICKER_ENTER="$refresh" PANE_PICKER_ESC="$refresh" \
+  bash "$test_dir/../pane_picker.sh" \
+  "$(filter_bind enter accept-non-empty ENTER)" \
+  "$(filter_bind esc hide-input+toggle-track ESC)"
+
+expected=$'enter disabled: ignore\nenter enabled: accept-non-empty\nesc disabled: ignore\nesc enabled: hide-input+toggle-track'
+actual=$(cat "$out")
+if [ "$actual" != "$expected" ]; then
+  printf 'FAIL: %s\nExpected:\n%s\nActual:\n%s\n' 'Turn off refresh on enter and esc outside filter mode on fzf 0.72' "$expected" "$actual" >&2
+  exit 1
+fi
