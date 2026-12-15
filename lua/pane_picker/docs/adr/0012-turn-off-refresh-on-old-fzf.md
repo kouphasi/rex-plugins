@@ -14,7 +14,7 @@ Refusing to start on an older fzf would take away the features that still work. 
 
 ## Decision
 
-The Lua side passes the bindings that use `bg-transform` (the load on start and `r`) in one environment variable, and a load on start with `transform` in another. It also passes a footer without the refresh key hint. Before starting fzf, the picker reads `fzf --version`. On fzf 0.73.0 or later, or when the version cannot be read, it uses the `bg-transform` bindings and the full footer. On older fzf it loads the list with `transform`, leaves out `r`, and shows a footer that names the fzf bug and says refresh is off. The picker exports that footer, so the refresh script restores it after a load.
+The Lua side passes the bindings that use `bg-transform` (the load on start and `r`) in one environment variable, and a load on start with `transform` in another. It also passes a footer without the refresh key hint, and the refresh action itself. `enter` and `esc` are not plain bindings: they pick their action at run time from `PANE_PICKER_ENTER` and `PANE_PICKER_ESC`, so the picker compares those with the refresh action instead of leaving them out. Before starting fzf, the picker reads `fzf --version`. On fzf 0.73.0 or later, or when the version cannot be read, it uses the `bg-transform` bindings and the full footer. On older fzf it loads the list with `transform`, leaves out `r`, makes `enter` and `esc` do nothing outside filter mode when they are bound to refresh, and shows a footer that names the fzf bug and says refresh is off. The picker exports that footer, so the refresh script restores it after a load.
 
 ## Consequences
 

@@ -6,6 +6,12 @@ IFS=. read -r major minor _ <<<"$fzf_version"
 binds=${PANE_PICKER_REFRESH_BINDS:-}
 if [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && ((major == 0 && minor < 73)); then
   binds=${PANE_PICKER_OLD_FZF_BINDS:-}
+  for key in ENTER ESC; do
+    var=PANE_PICKER_$key
+    if [ -n "${PANE_PICKER_REFRESH_ACTION:-}" ] && [ "${!var:-}" = "$PANE_PICKER_REFRESH_ACTION" ]; then
+      export "$var=ignore"
+    fi
+  done
   PANE_PICKER_FOOTER="fzf $fzf_version drops reloads from bg-transform (fixed in 0.73.0). Refresh is off."
   if [ -n "${PANE_PICKER_BASIC_FOOTER:-}" ]; then
     PANE_PICKER_FOOTER+=$'\n'"$PANE_PICKER_BASIC_FOOTER"

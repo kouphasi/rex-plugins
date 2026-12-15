@@ -88,6 +88,7 @@ local function picker_command()
   env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, " | ")
   env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
   env.PANE_PICKER_OLD_FZF_BINDS = "--bind=start:" .. OLD_FZF_LOAD_ACTION
+  env.PANE_PICKER_REFRESH_ACTION = REFRESH_ACTION
   return command, env
 end
 
