@@ -17,7 +17,7 @@ local config = {
 }
 
 local LIST_COMMAND = 'rex do "$REX_PANE_PICKER_DIR/list.lua"'
-local REFRESH_ACTION = 'bg-cancel+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 
 local function picker_command()
   local keys, filter_keys, footer_keys = {}, {}, {}
