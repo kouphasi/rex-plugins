@@ -1,0 +1,23 @@
+# 12. Turn off refresh on fzf before 0.73.0
+
+## Status
+
+Accepted
+
+## Context
+
+The picker loads the list on open and on `r` with `bg-transform`, which prints a `reload-sync` action ([ADR 9](0009-keep-controls-responsive-during-reloads.md), [ADR 10](0010-refresh-status-indicator.md)). fzf 0.72 and earlier drop `reload` payloads printed by `bg-transform`; fzf 0.73.0 fixed this. On those versions the list stays empty, and `r` stops the picker from responding to keys until it is closed.
+
+`transform` does not have this bug. Folding uses `transform` ([ADR 11](0011-render-folds-without-querying-rex.md)) and works on those versions, and so do moving, filtering, selecting and closing.
+
+Refusing to start on an older fzf would take away the features that still work. Refreshing with `transform` on `r` would block controls during the query, which ADR 9 set out to avoid.
+
+## Decision
+
+The Lua side passes the bindings that use `bg-transform` (the load on start and `r`) in one environment variable, and a load on start with `transform` in another. It also passes a footer without the refresh key hint. Before starting fzf, the picker reads `fzf --version`. On fzf 0.73.0 or later, or when the version cannot be read, it uses the `bg-transform` bindings and the full footer. On older fzf it loads the list with `transform`, leaves out `r`, and shows a footer that names the fzf bug and says refresh is off. The picker exports that footer, so the refresh script restores it after a load.
+
+## Consequences
+
+- Users on an old fzf can still pick panes and fold rows, and see why `r` does nothing.
+- On an old fzf, the list reflects the panes at open time, and the open blocks controls until the first load finishes.
+- The README states that refresh needs fzf 0.73.0.

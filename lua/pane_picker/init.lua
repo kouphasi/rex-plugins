@@ -16,9 +16,9 @@ local config = {
   },
 }
 
-local LIST_COMMAND = 'rex do "$REX_PANE_PICKER_DIR/list.lua"'
-local REFRESH_ACTION = 'bg-cancel+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
-local REFRESHES = { toggle = true, refresh = true }
+local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {1} {5}'
+local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 
 local function picker_command()
   local keys, filter_keys, footer_keys = {}, {}, {}
@@ -37,14 +37,14 @@ local function picker_command()
     down = "down",
     up = "up",
     select = "accept",
-    toggle = "execute-silent(" .. LIST_COMMAND .. " toggle={5})+" .. REFRESH_ACTION,
+    toggle = TOGGLE_ACTION,
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
     refresh = REFRESH_ACTION,
   }
   local command = { "bash", SCRIPT }
   local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
-  local refresh_binds = {}
+  local refresh_binds = { "--bind=start:" .. REFRESH_ACTION }
   for _, key in ipairs(keys) do
     local name = config.keys[key]
     local action = actions[name]
@@ -55,7 +55,7 @@ local function picker_command()
     table.insert(footer_keys[name], key)
     if key == "enter" or key == "esc" then
       env["PANE_PICKER_" .. key:upper()] = action
-    elseif REFRESHES[name] then
+    elseif name == "refresh" then
       table.insert(refresh_binds, "--bind=" .. key .. ":" .. action)
     else
       table.insert(command, "--bind=" .. key .. ":" .. action)
@@ -79,7 +79,7 @@ local function picker_command()
     if footer_keys[name] then
       local hint = name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/")
       table.insert(footer, hint)
-      if not REFRESHES[name] then
+      if name ~= "refresh" then
         table.insert(basic_footer, hint)
       end
     end
@@ -87,6 +87,7 @@ local function picker_command()
   env.PANE_PICKER_FOOTER = table.concat(footer, " | ")
   env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, " | ")
   env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
+  env.PANE_PICKER_OLD_FZF_BINDS = "--bind=start:" .. OLD_FZF_LOAD_ACTION
   return command, env
 end
 
@@ -138,24 +139,35 @@ end
 rex.action({
   name = "pane_picker_lines",
   title = "List Panes for the Pane Picker",
-  args = { collapsed = "string?" },
+  args = { collapsed = "string?", snapshot = "boolean?" },
   run = function(_, args)
+    local snapshot = args and args.snapshot
     local collapsed = {}
-    for id in ((args and args.collapsed) or ""):gmatch("%S+") do
+    for id in ((args and not snapshot and args.collapsed) or ""):gmatch("%S+") do
       collapsed[id] = true
     end
     local lines = {}
-    local function add(kind, session_id, window_id, block_id, fold_id, text)
+    local function prefix(kind, session_id, window_id, block_id, fold_id)
       local identity = kind == "pane" and block_id or fold_id
-      table.insert(lines, table.concat({ kind, session_id, block_id, window_id, fold_id, identity, text }, "\t"))
+      local fields = { kind, session_id, block_id, window_id, fold_id, identity, "" }
+      return table.concat(fields, "\t")
     end
-    local function marker(id)
-      return collapsed[id] and "▸ " or "▾ "
+    local function header(row_prefix, style, indent, label, count, is_folded)
+      local folded = color(style, indent .. "▸ " .. label .. color("2", " (" .. count .. ")"))
+      if is_folded then
+        return row_prefix .. folded
+      end
+      local expanded = color(style, indent .. "▾ " .. label)
+      if snapshot then
+        local escaped = folded:gsub("%%", "%%25"):gsub("\t", "%%09")
+        row_prefix = row_prefix .. escaped .. "\t"
+      end
+      return row_prefix .. expanded
     end
     for _, s in ipairs(list_sessions()) do
       local view = rex.session.view({ session_id = s.session_id })
       local session_folded = collapsed[s.session_id]
-      local session_line, tab_count = nil, 0
+      local session_line, session_prefix, tab_count = nil, nil, 0
       for wi, w in ipairs(view and view.windows or {}) do
         local blocks, focused_block = {}, nil
         for _, layer in ipairs(w.layers or {}) do
@@ -173,7 +185,8 @@ rex.action({
           tab_count = tab_count + 1
           if not session_line then
             session_line = #lines + 1
-            add("session", s.session_id, w.window_id, focused_block.block_id, s.session_id, "")
+            session_prefix = prefix("session", s.session_id, w.window_id, focused_block.block_id, s.session_id)
+            lines[session_line] = ""
           end
           if not session_folded then
             local tab_folded = collapsed[w.window_id]
@@ -192,11 +205,9 @@ rex.action({
             if not name or name:match("^Window %x+$") then
               name = focused.title
             end
-            local header = string.format("  %s%d. %s", marker(w.window_id), wi, name)
-            if tab_folded then
-              header = header .. color("2", string.format(" (%d panes)", #blocks))
-            end
-            add("tab", s.session_id, w.window_id, focused.id, w.window_id, color("1;34", header))
+            local label = string.format("%d. %s", wi, name)
+            local row_prefix = prefix("tab", s.session_id, w.window_id, focused.id, w.window_id)
+            lines[#lines + 1] = header(row_prefix, "1;34", "  ", label, #blocks .. " panes", tab_folded)
             for _, pane in ipairs(panes) do
               local text = "      " .. (pane.state and "★ " or "• ") .. pane.title
               if pane.state then
@@ -205,17 +216,15 @@ rex.action({
               if pane.detail then
                 text = text .. " " .. color("2", pane.detail)
               end
-              add("pane", s.session_id, w.window_id, pane.id, w.window_id, text)
+              local row_prefix = prefix("pane", s.session_id, w.window_id, pane.id, w.window_id)
+              lines[#lines + 1] = row_prefix .. (snapshot and "\t" or "") .. text
             end
           end
         end
       end
       if session_line then
-        local header = marker(s.session_id) .. "■ " .. (s.label or "session")
-        if session_folded then
-          header = header .. color("2", string.format(" (%d tabs)", tab_count))
-        end
-        lines[session_line] = lines[session_line] .. color("1;35", header)
+        local label = "■ " .. (s.label or "session")
+        lines[session_line] = header(session_prefix, "1;35", "", label, tab_count .. " tabs", session_folded)
       end
     end
     return table.concat(lines, "\n")

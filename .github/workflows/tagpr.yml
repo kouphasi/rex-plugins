@@ -3,6 +3,26 @@ name: tagpr
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '.githooks/**'
+      - '.github/dependabot.yml'
+      - '.github/pull_request_template.md'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/dependabot-auto-merge.yml'
+      - '.gitignore'
+      - '.luarc.json'
+      - 'AGENTS.md'
+      - 'CONTRIBUTING.md'
+      - 'README.md'
+      - 'lua/*/README.md'
+      - 'lua/*/docs/**'
+      - 'lua/*/test/**'
+      - 'mise.toml'
+      - 'scripts/check-comments.sh'
+      - 'stylua.toml'
   workflow_dispatch:
 
 permissions:
