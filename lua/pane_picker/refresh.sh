@@ -10,20 +10,22 @@ case "${1:-}" in
           END { if (!found) print id }
         ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
           mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-          printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+          printf '%s\n' 'ignore+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)' ||
+          printf ignore
         ;;
+      *) printf ignore ;;
     esac
     exit
     ;;
   jump)
-    [ -n "${FZF_POS:-}" ] && [ -f "$REX_PANE_PICKER_STATE/list" ] || exit 0
-    rows=$(bash "$0" render) || exit 0
+    [ -n "${FZF_POS:-}" ] && [ -f "$REX_PANE_PICKER_STATE/list" ] || { printf ignore; exit; }
+    rows=$(bash "$0" render) || { printf ignore; exit; }
     if [ -n "${FZF_QUERY:-}" ]; then
-      rows=$(fzf --filter="$FZF_QUERY" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth=1 <<<"$rows") || exit 0
+      rows=$(fzf --filter="$FZF_QUERY" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth=1 <<<"$rows") || { printf ignore; exit; }
     fi
     awk -F '\t' -v pos="$FZF_POS" -v dir="$2" '
       $1 == "session" { if (dir == "next" && NR > pos && !target) target = NR; if (dir == "prev" && NR < pos) target = NR }
-      END { if (target) printf "pos(%d)", target }
+      END { if (target) printf "pos(%d)", target; else printf "ignore" }
     ' <<<"$rows"
     exit
     ;;

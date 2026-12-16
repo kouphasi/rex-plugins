@@ -8,6 +8,8 @@ local config = {
   keys = {
     j = "down",
     k = "up",
+    gg = "first",
+    G = "last",
     ["]"] = "next_session",
     ["["] = "prev_session",
     space = "toggle",
@@ -24,23 +26,54 @@ local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash
 local NEXT_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 local PREV_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
 local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local PENDING_ACTION = "deselect-all"
+
+local PENDING_FILE = '"$REX_PANE_PICKER_STATE/pending"'
+
+local function fzf_key(key)
+  return key:match("^(%S)%1$") or key
+end
+
+local function press_twice(action)
+  local run = action:match("^transform:(.*)$")
+  if not run then
+    run = "printf %s '" .. action:gsub("'", [['\'']]) .. "'"
+  end
+  return string.format(
+    [[transform:if [ "$FZF_ACTION" = %s ] && [ "$(cat %s 2>/dev/null)" = "$FZF_KEY" ]; then %s; else printf %%s "$FZF_KEY" >%s; printf %%s %s; fi]],
+    PENDING_ACTION,
+    PENDING_FILE,
+    run,
+    PENDING_FILE,
+    PENDING_ACTION
+  )
+end
 
 local function picker_command()
-  local keys, filter_keys, footer_keys = {}, {}, {}
+  local keys, filter_keys, footer_keys, bound = {}, {}, {}, {}
   for key, action in pairs(config.keys) do
     if action then
       table.insert(keys, key)
-      if key ~= "enter" and key ~= "esc" then
-        table.insert(filter_keys, key)
-      end
     end
   end
   table.sort(keys)
+  for _, key in ipairs(keys) do
+    local fkey = fzf_key(key)
+    if bound[fkey] then
+      error("pane_picker: keys '" .. bound[fkey] .. "' and '" .. key .. "' both use " .. fkey, 0)
+    end
+    bound[fkey] = key
+    if key ~= "enter" and key ~= "esc" then
+      table.insert(filter_keys, fkey)
+    end
+  end
   table.sort(filter_keys)
   local filter_bindings = table.concat(filter_keys, ",")
   local actions = {
     down = "down",
     up = "up",
+    first = "first",
+    last = "last",
     next_session = NEXT_SESSION_ACTION,
     prev_session = PREV_SESSION_ACTION,
     select = "accept",
@@ -61,12 +94,16 @@ local function picker_command()
     end
     footer_keys[name] = footer_keys[name] or {}
     table.insert(footer_keys[name], key)
+    local fkey = fzf_key(key)
+    if fkey ~= key then
+      action = press_twice(action)
+    end
     if key == "enter" or key == "esc" then
       env["PANE_PICKER_" .. key:upper()] = action
     elseif name == "refresh" then
-      table.insert(refresh_binds, "--bind=" .. key .. ":" .. action)
+      table.insert(refresh_binds, "--bind=" .. fkey .. ":" .. action)
     else
-      table.insert(command, "--bind=" .. key .. ":" .. action)
+      table.insert(command, "--bind=" .. fkey .. ":" .. action)
     end
   end
   local back = "hide-input+toggle-track" .. (#filter_keys > 0 and "+rebind(" .. filter_bindings .. ")" or "")
@@ -86,6 +123,7 @@ local function picker_command()
   local rows = {
     {
       { "Move", "down", "up" },
+      { "Top/Bottom", "first", "last" },
       { "Session", "next_session", "prev_session" },
       { "Toggle", "toggle" },
     },

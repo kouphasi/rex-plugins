@@ -19,13 +19,14 @@ require("rex_pack").setup({
 
 - `open_key`: the key that opens and closes the picker. You can also bind the `pane_picker` action yourself.
 - `bounds`: the picker's position and size as fractions of the screen, `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
-- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it.
+- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it. A key made of one character typed twice, like `gg`, runs its action when that character is pressed twice in a row. A character cannot be bound both alone and twice.
 
 Default `keys`:
 
 | Key | Action | What it does |
 | --- | --- | --- |
 | `j` / `k` | `down` / `up` | Move down / up |
+| `gg` / `G` | `first` / `last` | Move to the top / bottom |
 | `]` / `[` | `next_session` / `prev_session` | Jump to the next session / back to the start of this or the previous session |
 | `space` | `toggle` | Fold or unfold a session or tab |
 | `enter` | `select` | Jump to the selected pane |
@@ -40,7 +41,7 @@ For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
 opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 ```
 
-In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except printable keys like `j`, `q`, `[`, and `]`, which are typed.
+In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except printable keys like `j`, `g`, `G`, `q`, `[`, and `]`, which are typed.
 
 The list loads when the picker opens. Press `r` to reload it.
 
