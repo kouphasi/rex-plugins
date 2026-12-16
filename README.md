@@ -5,6 +5,7 @@ Plugins for [Rex](https://www.superlogical.com/rex). Each plugin has its own REA
 | Directory | What it does |
 | --- | --- |
 | [lua/rex_pack](lua/rex_pack) | Fetches plugins with git and loads them |
+| [lua/codex_autoresume](lua/codex_autoresume) | Restores Codex conversations in their original Rex panes |
 | [lua/pane_picker](lua/pane_picker) | Picks a pane from any session or tab and jumps to it |
 
 ## Installation
