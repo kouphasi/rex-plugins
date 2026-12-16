@@ -1,4 +1,4 @@
-# 7. Build picker bindings and update folds in Lua
+# Build picker bindings and update folds in Lua
 
 ## Status
 

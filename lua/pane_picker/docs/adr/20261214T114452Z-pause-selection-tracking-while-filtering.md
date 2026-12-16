@@ -1,4 +1,4 @@
-# 8. Pause selection tracking while filtering
+# Pause selection tracking while filtering
 
 ## Status
 

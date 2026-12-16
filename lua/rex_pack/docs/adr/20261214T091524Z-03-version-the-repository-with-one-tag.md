@@ -1,4 +1,4 @@
-# 3. Version the repository with one tag
+# Version the repository with one tag
 
 ## Status
 

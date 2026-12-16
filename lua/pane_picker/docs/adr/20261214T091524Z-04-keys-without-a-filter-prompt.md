@@ -1,4 +1,4 @@
-# 4. Plain keys, filter on demand
+# Plain keys, filter on demand
 
 ## Status
 

@@ -1,4 +1,4 @@
-# 11. Render pane picker folds from the last successful refresh
+# Render pane picker folds from the last successful refresh
 
 ## Status
 

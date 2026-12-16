@@ -1,4 +1,4 @@
-# 9. Refresh the picker on demand
+# Refresh the picker on demand
 
 ## Status
 

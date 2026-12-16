@@ -1,4 +1,4 @@
-# 6. Attach to all sessions before reading pane layouts
+# Attach to all sessions before reading pane layouts
 
 ## Status
 

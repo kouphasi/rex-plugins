@@ -1,4 +1,4 @@
-# 2. Build the list lines in Lua
+# Build the list lines in Lua
 
 ## Status
 

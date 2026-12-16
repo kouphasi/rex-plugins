@@ -1,4 +1,4 @@
-# 3. Refresh on events
+# Refresh on events
 
 ## Status
 

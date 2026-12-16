@@ -1,4 +1,4 @@
-# 2. Check out a single plugin with sparse checkout
+# Check out a single plugin with sparse checkout
 
 ## Status
 

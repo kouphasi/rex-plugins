@@ -1,4 +1,4 @@
-# 10. Show refresh progress in the footer
+# Show refresh progress in the footer
 
 ## Status
 

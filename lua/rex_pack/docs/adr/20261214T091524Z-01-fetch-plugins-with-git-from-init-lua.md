@@ -1,4 +1,4 @@
-# 1. Fetch plugins with git from init.lua
+# Fetch plugins with git from init.lua
 
 ## Status
 
