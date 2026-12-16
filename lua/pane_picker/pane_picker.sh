@@ -12,12 +12,11 @@ if [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && ((major == 0 && minor <
       export "$var=ignore"
     fi
   done
-  PANE_PICKER_FOOTER="fzf $fzf_version drops reloads from bg-transform (fixed in 0.73.0). Refresh is off."
-  if [ -n "${PANE_PICKER_BASIC_FOOTER:-}" ]; then
-    PANE_PICKER_FOOTER+=$'\n'"$PANE_PICKER_BASIC_FOOTER"
-  fi
+  PANE_PICKER_NOTICE="fzf $fzf_version drops reloads from bg-transform (fixed in 0.73.0). Refresh is off."
+  PANE_PICKER_FOOTER=${PANE_PICKER_BASIC_FOOTER:-}
+  PANE_PICKER_HELP=${PANE_PICKER_BASIC_HELP:-}
 fi
-export PANE_PICKER_FOOTER
+export PANE_PICKER_NOTICE PANE_PICKER_FOOTER PANE_PICKER_HELP
 fzf_binds=()
 while IFS= read -r bind; do
   [ -n "$bind" ] && fzf_binds+=("$bind")
@@ -33,7 +32,7 @@ trap 'rm -rf "$state"' EXIT
 selected=$(
   FZF_DEFAULT_COMMAND=: fzf --ansi --no-sort --track --id-nth=1,2,6 --delimiter='\t' --with-nth=7 --accept-nth=2,3,4 \
     --layout=reverse --info=inline-right --prompt='❯ ' --pointer='▶' --highlight-line \
-    --footer="${PANE_PICKER_FOOTER:-}" --footer-border=top \
+    --footer="${PANE_PICKER_NOTICE:+$PANE_PICKER_NOTICE$'\n'}${PANE_PICKER_FOOTER:-}" --footer-border=top \
     --no-input "$@" "${fzf_binds[@]}"
 )
 

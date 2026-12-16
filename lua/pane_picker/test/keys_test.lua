@@ -26,7 +26,10 @@ local cases = {
   single_g = { keys = { gg = false, g = "first" } },
   user_g = { keys = { g = "down" } },
   user_rr = { keys = { rr = "refresh" } },
-  no_moves = { keys = { j = false, k = false, l = false, h = false, space = false, R = false, M = false } },
+  no_fold_all = { keys = { R = false, M = false, r = false } },
+  no_drawer = { keys = { j = false, k = false, gg = false, G = false, space = false, R = false, M = false, r = false } },
+  no_help = { keys = { ["?"] = false } },
+  rebound_help = { keys = { ["?"] = false, H = "help" } },
 }
 
 do

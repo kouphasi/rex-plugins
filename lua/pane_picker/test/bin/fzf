@@ -35,3 +35,4 @@ for arg in "$@"; do
       ;;
   esac
 done >>"$FZF_STUB_OUT"
+printf 'help: %s\n' "${PANE_PICKER_HELP:-}" >>"$FZF_STUB_OUT"

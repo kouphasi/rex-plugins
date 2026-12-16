@@ -19,15 +19,19 @@ local config = {
     ["/"] = "filter",
     q = "quit",
     r = "refresh",
+    ["?"] = "help",
   },
 }
 
 local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {1} {5}'
 local OPEN_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" open_all'
 local CLOSE_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all {1} {2}'
-local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local REFRESH_ACTION =
+  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 local NEXT_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 local PREV_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
+local FOOTER_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" footer'
+local HELP_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" help'
 local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 local PENDING_ACTION = "deselect-all"
 
@@ -50,6 +54,16 @@ local function press_twice(action)
     PENDING_FILE,
     PENDING_ACTION
   )
+end
+
+local function join_lines(...)
+  local all = {}
+  for _, lines in ipairs({ ... }) do
+    for _, line in ipairs(lines) do
+      table.insert(all, line)
+    end
+  end
+  return table.concat(all, "\n")
 end
 
 local function picker_command()
@@ -86,6 +100,7 @@ local function picker_command()
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
     refresh = REFRESH_ACTION,
+    help = HELP_ACTION,
   }
   local command = { "bash", SCRIPT }
   local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
@@ -123,47 +138,60 @@ local function picker_command()
         )
     )
   end
-  local footer, basic_footer = {}, {}
-  local rows = {
-    {
-      { "Move", "down", "up" },
-      { "Session", "next_session", "prev_session" },
-      { "Toggle", "toggle" },
-      { "Open/Close all", "open_all", "close_all" },
-    },
-    {
-      { "Select", "select" },
-      { "Filter", "filter" },
-      { "Refresh", "refresh" },
-      { "Quit", "quit" },
-    },
-  }
-  for _, row in ipairs(rows) do
-    local hints, basic_hints = {}, {}
-    for _, spec in ipairs(row) do
-      local hint_keys = {}
-      for i = 2, #spec do
-        for _, key in ipairs(footer_keys[spec[i]] or {}) do
-          table.insert(hint_keys, key)
+  local function hint_lines(rows)
+    local lines, basic_lines = {}, {}
+    for _, row in ipairs(rows) do
+      local hints, basic_hints = {}, {}
+      for _, spec in ipairs(row) do
+        local hint_keys = {}
+        for i = 2, #spec do
+          for _, key in ipairs(footer_keys[spec[i]] or {}) do
+            table.insert(hint_keys, key)
+          end
+        end
+        if #hint_keys > 0 then
+          local hint = spec[1] .. ": " .. table.concat(hint_keys, "/")
+          table.insert(hints, hint)
+          if spec[2] ~= "refresh" then
+            table.insert(basic_hints, hint)
+          end
         end
       end
-      if #hint_keys > 0 then
-        local hint = spec[1] .. ": " .. table.concat(hint_keys, "/")
-        table.insert(hints, hint)
-        if spec[2] ~= "refresh" then
-          table.insert(basic_hints, hint)
-        end
+      if #hints > 0 then
+        table.insert(lines, table.concat(hints, " | "))
+      end
+      if #basic_hints > 0 then
+        table.insert(basic_lines, table.concat(basic_hints, " | "))
       end
     end
-    if #hints > 0 then
-      table.insert(footer, table.concat(hints, " | "))
-    end
-    if #basic_hints > 0 then
-      table.insert(basic_footer, table.concat(basic_hints, " | "))
-    end
+    return lines, basic_lines
   end
-  env.PANE_PICKER_FOOTER = table.concat(footer, "\n")
-  env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, "\n")
+  local drawer, basic_drawer = hint_lines({
+    { { "Move", "down", "up" }, { "Top/Bottom", "first", "last" }, { "Toggle", "toggle" } },
+    { { "Open/Close all", "open_all", "close_all" }, { "Refresh", "refresh" } },
+  })
+  local has_help = footer_keys.help and #drawer > 0
+  local main_row = {
+    { "Select", "select" },
+    { "Session", "next_session", "prev_session" },
+    { "Filter", "filter" },
+    { "Quit", "quit" },
+  }
+  if has_help then
+    table.insert(main_row, { "Help", "help" })
+  end
+  local main = hint_lines({ main_row })
+  table.insert(command, "--bind=resize:" .. FOOTER_ACTION)
+  if has_help then
+    env.PANE_PICKER_HELP = join_lines(drawer)
+    env.PANE_PICKER_BASIC_HELP = join_lines(basic_drawer)
+    env.PANE_PICKER_FOOTER = join_lines(main)
+    env.PANE_PICKER_BASIC_FOOTER = env.PANE_PICKER_FOOTER
+    env.PANE_PICKER_NARROW_FOOTER = "Help: " .. table.concat(footer_keys.help, "/")
+  else
+    env.PANE_PICKER_FOOTER = join_lines(main, drawer)
+    env.PANE_PICKER_BASIC_FOOTER = join_lines(main, basic_drawer)
+  end
   env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
   env.PANE_PICKER_OLD_FZF_BINDS = "--bind=start:" .. OLD_FZF_LOAD_ACTION
   env.PANE_PICKER_REFRESH_ACTION = REFRESH_ACTION

@@ -18,4 +18,4 @@ Accepted
 
 ## Consequences
 
-- The footer lists `R` and `M` on the moves line, as `Open/Close all: R/M`.
+- The footer lists `R` and `M` on the moves line, as `Open/Close all: R/M`. [Keep the main keys in the footer and the rest in a help drawer on `?`](20261218T134042Z-keep-main-keys-in-the-footer.md) moves them into a help drawer.
