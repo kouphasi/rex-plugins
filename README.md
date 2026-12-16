@@ -1,6 +1,6 @@
 # rex-plugins
 
-Plugins for [Rex](https://www.superlogical.com/rex). Each plugin has its own README.
+Plugins for [Rex](https://www.superlogical.com/rex), inspired by Vim keybindings and Neovim's plugin ecosystem. Each plugin has its own README.
 
 | Directory | What it does |
 | --- | --- |
