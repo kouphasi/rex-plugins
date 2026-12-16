@@ -23,7 +23,20 @@ local cases = {
   no_moves = { keys = { j = false, k = false, gg = false, G = false, ["]"] = false, ["["] = false, space = false } },
   no_help = { keys = { ["?"] = false } },
   rebound_help = { keys = { ["?"] = false, h = "help" } },
+  rebound_twice = { keys = { ["]"] = false, dd = "next_session" } },
+  twice_toggle = { keys = { space = false, tt = "toggle" } },
+  rebound_refresh = { keys = { r = false, rr = "refresh" } },
+  single_g = { keys = { gg = false, g = "first" } },
 }
+
+do
+  local plugin = dofile(rex.args.dir .. "/init.lua")
+  plugin.setup({ keys = { g = "down" } })
+  local ok, err = pcall(actions.pane_picker.run, { block_id = "block", session_id = "session", client_id = "client" })
+  local out = assert(io.open(rex.args.out .. "/conflict.error", "w"))
+  out:write(ok and "" or tostring(err))
+  out:close()
+end
 
 for name, opts in pairs(cases) do
   picker = nil
