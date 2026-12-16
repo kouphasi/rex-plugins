@@ -58,7 +58,7 @@ env_of() {
   )
 }
 
-hide='hide-input+toggle-track+rebind(/,j,k,q,r,space)'
+hide='hide-input+toggle-track+rebind(/,[,],j,k,q,r,space)'
 assert_action 'Close the picker with q by default' default q disabled abort
 assert_action 'Ignore esc outside filter mode by default' default esc disabled ignore
 assert_action 'Hide the filter input with esc while filtering' default esc enabled "$hide"
