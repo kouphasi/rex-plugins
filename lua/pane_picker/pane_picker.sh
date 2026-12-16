@@ -16,8 +16,9 @@ if [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && ((major == 0 && minor <
   if [ -n "${PANE_PICKER_BASIC_FOOTER:-}" ]; then
     PANE_PICKER_FOOTER+=$'\n'"$PANE_PICKER_BASIC_FOOTER"
   fi
+  PANE_PICKER_HELP=${PANE_PICKER_BASIC_HELP:-}
 fi
-export PANE_PICKER_FOOTER
+export PANE_PICKER_FOOTER PANE_PICKER_HELP
 fzf_binds=()
 while IFS= read -r bind; do
   [ -n "$bind" ] && fzf_binds+=("$bind")

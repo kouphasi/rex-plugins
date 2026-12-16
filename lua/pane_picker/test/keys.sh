@@ -72,24 +72,56 @@ env_of() {
   )
 }
 
-hide='hide-input+toggle-track+rebind(/,[,],j,k,q,r,space)'
+arg_of() {
+  local kind name value
+  while IFS=$'\t' read -r kind name value; do
+    value=$(printf '%b' "$value")
+    if [ "$kind" = arg ] && [[ "$value" == "--$2="* ]]; then
+      printf '%s' "${value#"--$2="}"
+    fi
+  done <"$out/$1"
+}
+
+hide='hide-input+toggle-track+rebind(/,?,[,],j,k,q,r,space)'
 assert_action 'Close the picker with q by default' default q disabled abort
 assert_action 'Ignore esc outside filter mode by default' default esc disabled ignore
 assert_action 'Hide the filter input with esc while filtering' default esc enabled "$hide"
 assert_action 'Close the picker with esc when esc is set to quit' esc_quit esc disabled abort
 assert_action 'Hide the filter input with esc when esc is set to quit' esc_quit esc enabled "$hide"
 
-footer=$(env_of default PANE_PICKER_FOOTER)
-[[ "$footer" == *'Quit: q' ]] || fail 'List only q for Quit in the footer by default' '*Quit: q' "$footer"
-footer=$(env_of esc_quit PANE_PICKER_FOOTER)
-[[ "$footer" == *'Quit: esc/q' ]] || fail 'List esc and q for Quit in the footer when esc is set to quit' '*Quit: esc/q' "$footer"
+help=$(env_of default PANE_PICKER_HELP)
+[[ "$help" == *'Quit: q |'* ]] || fail 'List only q for Quit in the help by default' '*Quit: q |*' "$help"
+help=$(env_of esc_quit PANE_PICKER_HELP)
+[[ "$help" == *'Quit: esc/q |'* ]] || fail 'List esc and q for Quit in the help when esc is set to quit' '*Quit: esc/q |*' "$help"
 
 assert_equal 'Jump to the next session with ]' "$(bind_of default ']')" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 assert_equal 'Jump to the previous session with [' "$(bind_of default '[')" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
-assert_equal 'Unbind session jumps while the filter input is shown' "$(bind_of default /)" 'toggle-track+show-input+unbind(/,[,],j,k,q,r,space)'
-assert_equal 'Split the footer into moves and actions' "$(env_of default PANE_PICKER_FOOTER)" \
+assert_equal 'Unbind session jumps and help while the filter input is shown' "$(bind_of default /)" 'toggle-track+show-input+unbind(/,?,[,],j,k,q,r,space)'
+
+assert_equal 'Toggle the help with ?' "$(bind_of default '?')" toggle-preview
+assert_equal 'Show only the help key in the footer' "$(env_of default PANE_PICKER_FOOTER)" 'Help: ?'
+assert_equal 'Show only the help key in the footer for old fzf' "$(env_of default PANE_PICKER_BASIC_FOOTER)" 'Help: ?'
+assert_equal 'List every key in the help' "$(env_of default PANE_PICKER_HELP)" \
+  $'Move: j/k | Session: ]/[ | Toggle: space\nSelect: enter | Filter: / | Refresh: r | Quit: q | Help: ?'
+assert_equal 'Leave refresh out of the help for old fzf' "$(env_of default PANE_PICKER_BASIC_HELP)" \
+  $'Move: j/k | Session: ]/[ | Toggle: space\nSelect: enter | Filter: / | Quit: q | Help: ?'
+assert_equal 'Print the help in the preview' "$(arg_of default preview)" "printf '%s\\n' \"\$PANE_PICKER_HELP\""
+assert_equal 'Open the help at the bottom, as tall as its lines, hidden at start' "$(arg_of default preview-window)" \
+  'down,2,hidden,border-top,noinfo,nowrap'
+
+assert_equal 'Drop the moves line when every move key is turned off' "$(env_of no_moves PANE_PICKER_HELP)" \
+  'Select: enter | Filter: / | Refresh: r | Quit: q | Help: ?'
+assert_equal 'Shrink the help to one line when the moves line is dropped' "$(arg_of no_moves preview-window)" \
+  'down,1,hidden,border-top,noinfo,nowrap'
+
+assert_equal 'Show every key in the footer when help is turned off' "$(env_of no_help PANE_PICKER_FOOTER)" \
   $'Move: j/k | Session: ]/[ | Toggle: space\nSelect: enter | Filter: / | Refresh: r | Quit: q'
-assert_equal 'Leave refresh out of the footer for old fzf' "$(env_of default PANE_PICKER_BASIC_FOOTER)" \
+assert_equal 'Leave refresh out of the footer for old fzf when help is turned off' "$(env_of no_help PANE_PICKER_BASIC_FOOTER)" \
   $'Move: j/k | Session: ]/[ | Toggle: space\nSelect: enter | Filter: / | Quit: q'
-assert_equal 'Drop the moves line when every move key is turned off' "$(env_of no_moves PANE_PICKER_FOOTER)" \
-  'Select: enter | Filter: / | Refresh: r | Quit: q'
+assert_equal 'Leave out the help preview when help is turned off' "$(arg_of no_help preview)" ''
+assert_equal 'Leave out the help window when help is turned off' "$(arg_of no_help preview-window)" ''
+
+assert_equal 'Toggle the help with a rebound key' "$(bind_of rebound_help h)" toggle-preview
+assert_equal 'Show the rebound help key in the footer' "$(env_of rebound_help PANE_PICKER_FOOTER)" 'Help: h'
+assert_equal 'Keep the help preview when help is rebound' "$(arg_of rebound_help preview-window)" \
+  'down,2,hidden,border-top,noinfo,nowrap'

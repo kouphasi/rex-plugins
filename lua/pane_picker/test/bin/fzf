@@ -29,5 +29,8 @@ for arg in "$@"; do
         printf '%s %s: %s\n' "$key" "$input" "$(FZF_INPUT_STATE=$input bash -c "${arg#--bind=*:transform:}")"
       done
       ;;
+    --preview=*)
+      printf 'preview: %s\n' "$(bash -c "${arg#--preview=}")"
+      ;;
   esac
 done >>"$FZF_STUB_OUT"

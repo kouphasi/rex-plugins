@@ -32,6 +32,7 @@ Default `keys`:
 | `/` | `filter` | Show the filter input |
 | `r` | `refresh` | Reload the pane list |
 | `q` | `quit` | Close |
+| `?` | `help` | Show or hide the key list at the bottom |
 
 For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
 
@@ -42,6 +43,8 @@ opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except printable keys like `j`, `q`, `[`, and `]`, which are typed.
 
 The list loads when the picker opens. Press `r` to reload it.
+
+The footer shows only `Help: ?`. Press `?` to list every key at the bottom of the picker, and press it again to hide the list. If no key is bound to `help`, the footer lists every key instead.
 
 ## How it works
 

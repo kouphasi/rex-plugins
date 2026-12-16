@@ -26,5 +26,5 @@ The filter unbinds `]` and `[` like the other keys, so they can be typed ([Pause
 - One key press moves between sessions, folded or not, and while a filter is applied.
 - A filter that matches no session row makes `]` and `[` do nothing.
 - Each jump renders the list once, and once more through `fzf --filter` when filtered. The list is small, so this is quick.
-- The footer would not fit in the default width on one line, so it has two: moves (`j/k`, `]/[`, toggle) and actions (select, filter, refresh, quit).
+- The footer would not fit in the default width on one line, so it has two: moves (`j/k`, `]/[`, toggle) and actions (select, filter, refresh, quit). [Show keys in a help panel on `?`](20261216T142652Z-show-keys-in-a-help-panel.md) moves this list into a help panel.
 - The test stub for fzf implements `--filter` as a substring match, with `--accept-nth` and the exit status of fzf, because CI has no fzf.

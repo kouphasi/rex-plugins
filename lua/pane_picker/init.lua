@@ -15,6 +15,7 @@ local config = {
     ["/"] = "filter",
     q = "quit",
     r = "refresh",
+    ["?"] = "help",
   },
 }
 
@@ -47,6 +48,7 @@ local function picker_command()
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
     refresh = REFRESH_ACTION,
+    help = "toggle-preview",
   }
   local command = { "bash", SCRIPT }
   local env = { PANE_PICKER_ENTER = "ignore", PANE_PICKER_ESC = "ignore" }
@@ -80,7 +82,7 @@ local function picker_command()
         )
     )
   end
-  local footer, basic_footer = {}, {}
+  local help, basic_help = {}, {}
   local rows = {
     {
       { "Move", "down", "up" },
@@ -92,6 +94,7 @@ local function picker_command()
       { "Filter", "filter" },
       { "Refresh", "refresh" },
       { "Quit", "quit" },
+      { "Help", "help" },
     },
   }
   for _, row in ipairs(rows) do
@@ -112,14 +115,23 @@ local function picker_command()
       end
     end
     if #hints > 0 then
-      table.insert(footer, table.concat(hints, " | "))
+      table.insert(help, table.concat(hints, " | "))
     end
     if #basic_hints > 0 then
-      table.insert(basic_footer, table.concat(basic_hints, " | "))
+      table.insert(basic_help, table.concat(basic_hints, " | "))
     end
   end
-  env.PANE_PICKER_FOOTER = table.concat(footer, "\n")
-  env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, "\n")
+  env.PANE_PICKER_HELP = table.concat(help, "\n")
+  env.PANE_PICKER_BASIC_HELP = table.concat(basic_help, "\n")
+  if footer_keys.help then
+    table.insert(command, "--preview=printf '%s\\n' \"$PANE_PICKER_HELP\"")
+    table.insert(command, "--preview-window=down," .. #help .. ",hidden,border-top,noinfo,nowrap")
+    env.PANE_PICKER_FOOTER = "Help: " .. table.concat(footer_keys.help, "/")
+    env.PANE_PICKER_BASIC_FOOTER = env.PANE_PICKER_FOOTER
+  else
+    env.PANE_PICKER_FOOTER = env.PANE_PICKER_HELP
+    env.PANE_PICKER_BASIC_FOOTER = env.PANE_PICKER_BASIC_HELP
+  end
   env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
   env.PANE_PICKER_OLD_FZF_BINDS = "--bind=start:" .. OLD_FZF_LOAD_ACTION
   env.PANE_PICKER_REFRESH_ACTION = REFRESH_ACTION

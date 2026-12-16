@@ -21,6 +21,8 @@ local cases = {
   default = {},
   esc_quit = { keys = { esc = "quit" } },
   no_moves = { keys = { j = false, k = false, ["]"] = false, ["["] = false, space = false } },
+  no_help = { keys = { ["?"] = false } },
+  rebound_help = { keys = { ["?"] = false, h = "help" } },
 }
 
 for name, opts in pairs(cases) do
