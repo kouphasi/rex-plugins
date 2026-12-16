@@ -8,6 +8,8 @@ local config = {
   keys = {
     j = "down",
     k = "up",
+    l = "next_session",
+    h = "prev_session",
     space = "toggle",
     enter = "select",
     ["/"] = "filter",
@@ -18,6 +20,8 @@ local config = {
 
 local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {1} {5}'
 local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local NEXT_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
+local PREV_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
 local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 
 local function picker_command()
@@ -36,6 +40,8 @@ local function picker_command()
   local actions = {
     down = "down",
     up = "up",
+    next_session = NEXT_SESSION_ACTION,
+    prev_session = PREV_SESSION_ACTION,
     select = "accept",
     toggle = TOGGLE_ACTION,
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
@@ -75,17 +81,45 @@ local function picker_command()
     )
   end
   local footer, basic_footer = {}, {}
-  for _, name in ipairs({ "select", "toggle", "filter", "refresh", "quit" }) do
-    if footer_keys[name] then
-      local hint = name:gsub("^%l", string.upper) .. ": " .. table.concat(footer_keys[name], "/")
-      table.insert(footer, hint)
-      if name ~= "refresh" then
-        table.insert(basic_footer, hint)
+  local rows = {
+    {
+      { "Move", "down", "up" },
+      { "Session", "next_session", "prev_session" },
+      { "Toggle", "toggle" },
+    },
+    {
+      { "Select", "select" },
+      { "Filter", "filter" },
+      { "Refresh", "refresh" },
+      { "Quit", "quit" },
+    },
+  }
+  for _, row in ipairs(rows) do
+    local hints, basic_hints = {}, {}
+    for _, spec in ipairs(row) do
+      local hint_keys = {}
+      for i = 2, #spec do
+        for _, key in ipairs(footer_keys[spec[i]] or {}) do
+          table.insert(hint_keys, key)
+        end
+      end
+      if #hint_keys > 0 then
+        local hint = spec[1] .. ": " .. table.concat(hint_keys, "/")
+        table.insert(hints, hint)
+        if spec[2] ~= "refresh" then
+          table.insert(basic_hints, hint)
+        end
       end
     end
+    if #hints > 0 then
+      table.insert(footer, table.concat(hints, " | "))
+    end
+    if #basic_hints > 0 then
+      table.insert(basic_footer, table.concat(basic_hints, " | "))
+    end
   end
-  env.PANE_PICKER_FOOTER = table.concat(footer, " | ")
-  env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, " | ")
+  env.PANE_PICKER_FOOTER = table.concat(footer, "\n")
+  env.PANE_PICKER_BASIC_FOOTER = table.concat(basic_footer, "\n")
   env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
   env.PANE_PICKER_OLD_FZF_BINDS = "--bind=start:" .. OLD_FZF_LOAD_ACTION
   env.PANE_PICKER_REFRESH_ACTION = REFRESH_ACTION
