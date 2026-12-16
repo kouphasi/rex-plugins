@@ -1,15 +1,15 @@
 # rex-plugins
 
-A monorepo of plugins for [Rex](https://www.superlogical.com/rex). Each plugin has its own README.
+Plugins for [Rex](https://www.superlogical.com/rex). Each plugin has its own README.
 
 | Directory | What it does |
 | --- | --- |
-| [lua/rex_pack](lua/rex_pack) | A loader that fetches plugins with git and loads them |
-| [lua/pane_picker](lua/pane_picker) | Pick a pane from any session or tab and jump to it |
+| [lua/rex_pack](lua/rex_pack) | Fetches plugins with git and loads them |
+| [lua/pane_picker](lua/pane_picker) | Picks a pane from any session or tab and jumps to it |
 
 ## Installation
 
-Put the following at the top of `~/.config/rex/init.lua`. It uses your local clone if there is one, and otherwise clones this repository into `~/.local/share/rex/plugins`.
+Put this at the top of `~/.config/rex/init.lua`:
 
 ```lua
 local dev = os.getenv("HOME") .. "/workspace/rex-plugins"
@@ -21,7 +21,9 @@ end
 package.path = self .. "/lua/?/init.lua;" .. package.path
 ```
 
-Then pass the plugins you want to the loader. See the [loader's README](lua/rex_pack/README.md) for the spec format.
+`dev` is your local clone. If it does not exist, the code uses `root` and clones the repository there on first run. Change `dev` if your clone is somewhere else.
+
+Then pass your plugins to the loader. See the [rex_pack README](lua/rex_pack/README.md).
 
 ## Contributing
 

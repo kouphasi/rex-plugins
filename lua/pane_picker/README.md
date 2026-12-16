@@ -1,11 +1,11 @@
 # pane_picker
 
-Pick a pane from any session or tab in fzf and jump to it. You can select individual panes in split tabs.
+Pick a pane from any session or tab in fzf and jump to it. Each pane in a split tab has its own row.
 
-Requires `fzf`. Refresh (`r`) requires fzf 0.73.0+. On older versions, refresh is disabled with a footer warning; all other keys work as usual.
+Requires `fzf`. Refresh (`r`) needs fzf 0.73.0 or later. On older fzf, refresh is off and the footer says why. Other keys still work.
 
 > [!IMPORTANT]
-> Enable **Remote Control** in Rex under **Settings → General → Client Info** to jump to the selected pane. See [How it works](#how-it-works).
+> To jump to a pane, turn on **Remote Control** in Rex under **Settings → General → Client Info**. See [How it works](#how-it-works).
 
 ## Usage
 
@@ -15,24 +15,32 @@ require("rex_pack").setup({
 })
 ```
 
-`opts` takes these keys:
+`opts`:
 
-- `open_key`: the key that opens the picker. You can also bind the `pane_picker` action yourself.
-- `bounds`: where the picker appears, as fractions of the screen: `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
-- `keys`: key bindings inside the picker. They are merged over the defaults; pass `false` to remove a default key.
+- `open_key`: the key that opens and closes the picker. You can also bind the `pane_picker` action yourself.
+- `bounds`: the picker's position and size as fractions of the screen, `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
+- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it.
 
 Default `keys`:
 
-| Key | Action |
-| --- | --- |
-| `j` / `k` | Move down / up |
-| `space` | Fold or unfold a session or tab |
-| `enter` | Jump to the selected pane |
-| `/` | Show the filter input |
-| `r` | Refresh the pane list |
-| `q` | Close |
+| Key | Action | What it does |
+| --- | --- | --- |
+| `j` / `k` | `down` / `up` | Move down / up |
+| `space` | `toggle` | Fold or unfold a session or tab |
+| `enter` | `select` | Jump to the selected pane |
+| `/` | `filter` | Show the filter input |
+| `r` | `refresh` | Reload the pane list |
+| `q` | `quit` | Close |
 
-The picker loads the pane list when opened. Press `r` to pick up changes while it is open.
+For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
+
+```lua
+opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
+```
+
+In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except letters like `j` and `q`, which are typed.
+
+The list loads when the picker opens. Press `r` to reload it.
 
 ## How it works
 
@@ -40,17 +48,20 @@ The picker loads the pane list when opened. Press `r` to pick up changes while i
 sequenceDiagram
     actor User
     participant Client as Rex client
+    participant Picker as fzf overlay
     participant CLI as Rex CLI
 
-    User->>Client: Open the picker
-    Client->>CLI: Request the pane list
-    CLI->>CLI: Read panes across sessions and tabs from the Rex server
-    CLI-->>Client: Return the pane list
-    Client-->>User: Show the pane list
-    User->>Client: Select a pane
-    Client->>CLI: Pass the selection
-    CLI->>CLI: Focus the pane on the Rex server
+    User->>Client: Press the open key
+    Client->>Picker: Open fzf in an overlay
+    Picker->>CLI: rex do list.lua
+    CLI->>Client: Run the pane_picker_lines action
+    Client-->>CLI: Panes across sessions and tabs
+    CLI-->>Picker: The pane list
+    Picker-->>User: Show the pane list
+    User->>Picker: Select a pane
+    Picker->>CLI: rex focus, then session.select
     CLI->>Client: Switch to its session and tab (Remote Control)
+    Picker->>Client: Close the overlay
 ```
 
-The pane list and selection UI run in `fzf` inside an overlay in the Rex client.
+fzf runs in an overlay in the Rex client. Folding redraws the last list without asking Rex again.

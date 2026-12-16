@@ -1,10 +1,10 @@
 # rex_pack
 
-A loader that fetches plugins with git, adds them to `package.path`, and loads them. Like lazy.nvim, it can manage itself too.
+Fetches plugins with git, adds them to `package.path`, and loads them. Like lazy.nvim, it can manage itself.
 
 ## Usage
 
-After the bootstrap lines in the [repository README](../../README.md), pass a list of specs to `setup`:
+After the code in the [repository README](../../README.md), pass a list of specs to `setup`:
 
 ```lua
 require("rex_pack").setup({
@@ -17,24 +17,36 @@ require("rex_pack").setup({
 })
 ```
 
-A spec takes these keys:
+Spec keys:
 
-- `[1]`: `owner/repo` on GitHub, or a git URL.
-- `rev`: a tag or commit SHA to pin to. This repository is tagged `vX.Y.Z`.
-- `dir`: a local directory. When it exists, it is loaded instead of a clone.
-- `name`: the directory name to clone into. Defaults to the repository name.
-- `subdir`: a directory in the repository, such as `lua/pane_picker`. Only that directory is checked out, using a partial clone and sparse checkout.
-- `main`: the module to load. If it has `setup`, it is called with `opts`.
-- `opts`: the table passed to `setup`.
+- `[1]`: `owner/repo` on GitHub, a git URL, or an absolute path. Optional when `dir` is set.
+- `rev`: a tag or commit SHA. This repository uses `vX.Y.Z` tags.
+- `dir`: a local directory to load instead of a clone. If it does not exist, `[1]` is cloned.
+- `name`: the clone's directory name. Defaults to the repository name.
+- `subdir`: check out only this directory, such as `lua/pane_picker`.
+- `main`: the module to load. Its `setup` is called with `opts`, if it has one.
+- `opts`: passed to `setup`.
 
-Specs with the same `name` share a single clone, which holds one version. If they ask for different `rev`s, the first one is used.
+Specs with the same `name` share one clone. If their `rev`s differ, the first one wins.
 
-To check out just one plugin from this repository, without the other plugins, use `subdir`:
+To check out only one plugin, set `subdir` and a new `name`:
 
 ```lua
-{ "rin2yh/rex-plugins", subdir = "lua/pane_picker", main = "pane_picker", opts = { open_key = "cmd+p" } }
+{ "rin2yh/rex-plugins", name = "pane_picker", subdir = "lua/pane_picker", main = "pane_picker", opts = { open_key = "cmd+p" } }
 ```
 
-Specs that share a clone add their `subdir` to it. A spec without `subdir` checks out the whole repository.
+Without `name`, the spec reuses the full `rex-plugins` clone from the repository README. Nothing is removed.
 
-A plugin that fails to clone or load is skipped with a warning in the log. It does not stop other plugins or Rex from starting.
+Specs that share a clone add their `subdir` to it. A spec without `subdir` checks out everything.
+
+If a plugin fails to clone or load, rex_pack logs a warning and moves on. If `rev` fails to check out, it logs a warning and loads the current checkout.
+
+## Updating
+
+`update` runs `git pull --ff-only` on each clone. It skips specs with `rev` and specs loaded from `dir`.
+
+```lua
+require("rex_pack").update({
+  { "rin2yh/rex-plugins", main = "pane_picker" },
+})
+```
