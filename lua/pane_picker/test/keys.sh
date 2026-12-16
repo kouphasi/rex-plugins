@@ -45,6 +45,20 @@ action_for() {
   )
 }
 
+bind_of() {
+  local kind name value
+  while IFS=$'\t' read -r kind name value; do
+    value=$(printf '%b' "$value")
+    if [ "$kind" = arg ] && [[ "$value" == "--bind=$2:"* ]]; then
+      printf '%s' "${value#"--bind=$2:"}"
+    fi
+  done <"$out/$1"
+}
+
+assert_equal() {
+  [ "$2" = "$3" ] || fail "$1" "$3" "$2"
+}
+
 assert_action() {
   local actual
   actual=$(action_for "$2" "$3" "$4")
@@ -69,3 +83,13 @@ footer=$(env_of default PANE_PICKER_FOOTER)
 [[ "$footer" == *'Quit: q' ]] || fail 'List only q for Quit in the footer by default' '*Quit: q' "$footer"
 footer=$(env_of esc_quit PANE_PICKER_FOOTER)
 [[ "$footer" == *'Quit: esc/q' ]] || fail 'List esc and q for Quit in the footer when esc is set to quit' '*Quit: esc/q' "$footer"
+
+assert_equal 'Jump to the next session with ]' "$(bind_of default ']')" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
+assert_equal 'Jump to the previous session with [' "$(bind_of default '[')" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
+assert_equal 'Unbind session jumps while the filter input is shown' "$(bind_of default /)" 'toggle-track+show-input+unbind(/,[,],j,k,q,r,space)'
+assert_equal 'Split the footer into moves and actions' "$(env_of default PANE_PICKER_FOOTER)" \
+  $'Move: j/k | Session: ]/[ | Toggle: space\nSelect: enter | Filter: / | Refresh: r | Quit: q'
+assert_equal 'Leave refresh out of the footer for old fzf' "$(env_of default PANE_PICKER_BASIC_FOOTER)" \
+  $'Move: j/k | Session: ]/[ | Toggle: space\nSelect: enter | Filter: / | Quit: q'
+assert_equal 'Drop the moves line when every move key is turned off' "$(env_of no_moves PANE_PICKER_FOOTER)" \
+  'Select: enter | Filter: / | Refresh: r | Quit: q'

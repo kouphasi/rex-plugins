@@ -20,6 +20,7 @@ end
 local cases = {
   default = {},
   esc_quit = { keys = { esc = "quit" } },
+  no_moves = { keys = { j = false, k = false, ["]"] = false, ["["] = false, space = false } },
 }
 
 for name, opts in pairs(cases) do
