@@ -72,9 +72,6 @@ existing hooks. Use the corresponding `hooks.json` if you set `CODEX_HOME`.
 Launch `codex` in a Rex pane and approve these hooks when Codex asks.
 For a conversation to be restorable, Codex must have saved its transcript
 and run a hook. Start a new Codex process after installing the hooks.
-When a pane has no eligible conversation, Rex restores it as a shell.
-Rex also detects an explicit `codex resume <id>` command so a restored
-conversation can survive another restart without a new prompt.
 
 Each Codex process keeps one restore target. An explicit
 `codex resume <id>` targets that ID. A plain `codex` launch uses the first
@@ -91,3 +88,26 @@ set to `true`.
 The hook needs a foreground Codex process attached to the pane's terminal.
 Sessions running through a detached app server are outside this integration's
 scope.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant Codex as Codex CLI
+    participant Hook as Codex hook
+    participant Rex as Rex server
+    participant Shell as Restored shell
+
+    Rex->>Rex: Detect codex or codex resume with an ID
+    opt Codex saves a conversation
+        Codex->>Hook: Provide the conversation ID and transcript path
+        Hook->>Rex: Report the conversation to resume
+    end
+    Note over Rex,Shell: Rex server restarts
+    alt Reported or explicit conversation ID
+        Rex->>Shell: Resume the conversation
+    else Bare codex with no saved conversation
+        Rex->>Shell: Open a fresh prompt in the same directory
+    end
+    Shell->>Codex: Start Codex
+```
