@@ -4,7 +4,7 @@ if [ "${1:-}" = --version ]; then
   echo '0.72.0 (stub)'
   exit
 fi
-query= nth=0 with_nth=
+query= nth=0 with_nth= filter=
 read -ra default_opts <<<"${FZF_DEFAULT_OPTS:-}"
 for arg in "${default_opts[@]}" "$@"; do
   case "$arg" in
