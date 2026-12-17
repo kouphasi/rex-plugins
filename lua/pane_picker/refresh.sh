@@ -18,9 +18,7 @@ case "${1:-}" in
   jump)
     [ -n "${FZF_POS:-}" ] && [ -f "$REX_PANE_PICKER_STATE/list" ] || exit 0
     rows=$(bash "$0" render) || exit 0
-    if [ -n "${FZF_QUERY:-}" ]; then
-      rows=$(fzf --filter="$FZF_QUERY" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth=1 <<<"$rows") || exit 0
-    fi
+    rows=$(fzf --filter="${FZF_QUERY:-}" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth=1 <<<"$rows") || exit 0
     awk -F '\t' -v pos="$FZF_POS" -v dir="$2" '
       $1 == "session" { if (dir == "next" && NR > pos && !target) target = NR; if (dir == "prev" && NR < pos) target = NR }
       END { if (target) printf "pos(%d)", target }

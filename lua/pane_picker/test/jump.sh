@@ -65,3 +65,5 @@ fi
 mv "$REX_PANE_PICKER_STATE/list.loaded" "$REX_PANE_PICKER_STATE/list"
 
 FZF_DEFAULT_OPTS='--accept-nth=2' assert_jump 'Ignore --accept-nth from FZF_DEFAULT_OPTS while filtered' next 1 'e' 'pos(2)'
+FZF_DEFAULT_OPTS='--tac' assert_jump 'Count rows in the order --tac from FZF_DEFAULT_OPTS shows them' next 1 '' 'pos(2)'
+FZF_DEFAULT_OPTS='--tac' assert_jump 'Jump back in the order --tac from FZF_DEFAULT_OPTS shows them' prev 4 '' 'pos(2)'
