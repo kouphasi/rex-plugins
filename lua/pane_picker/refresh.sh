@@ -10,8 +10,10 @@ case "${1:-}" in
           END { if (!found) print id }
         ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
           mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-          printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+          printf '%s\n' 'ignore+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)' ||
+          printf ignore
         ;;
+      *) printf ignore ;;
     esac
     exit
     ;;
