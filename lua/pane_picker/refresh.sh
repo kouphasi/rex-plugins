@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-RELOAD='reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+RELOAD='ignore+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
 
 render() {
   awk -F '\t' '
@@ -35,8 +35,10 @@ case "${1:-}" in
           END { if (!found) print id }
         ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
           mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-          printf '%s\n' "$RELOAD"
+          printf '%s\n' "$RELOAD" ||
+          printf ignore
         ;;
+      *) printf ignore ;;
     esac
     exit
     ;;
@@ -50,17 +52,21 @@ case "${1:-}" in
     if [ "${2:-}" != session ]; then
       move=$(shown 6 | awk -v id="${3:-}" '$0 == id { printf "pos(%d)+", NR; exit }')
     fi
-    awk -F '\t' '$1 != "pane" && !seen[$5]++ { print $5 }' "$REX_PANE_PICKER_STATE/list" >"$REX_PANE_FOLDS.tmp" &&
+    awk -F '\t' '$1 != "pane" && !seen[$5]++ { print $5 }' "$REX_PANE_PICKER_STATE/list" 2>/dev/null >"$REX_PANE_FOLDS.tmp" &&
       mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-      printf '%s%s\n' "$move" "$RELOAD"
+      printf '%s%s\n' "$move" "$RELOAD" ||
+      printf ignore
     exit
     ;;
   jump)
-    [ -n "${FZF_POS:-}" ] && rows=$(shown 1) || exit 0
-    awk -F '\t' -v pos="$FZF_POS" -v dir="$2" '
-      $1 == "session" { if (dir == "next" && NR > pos && !target) target = NR; if (dir == "prev" && NR < pos) target = NR }
-      END { if (target) printf "pos(%d)", target }
-    ' <<<"$rows"
+    target=$(
+      [ -n "${FZF_POS:-}" ] && rows=$(shown 1) || exit 0
+      awk -F '\t' -v pos="$FZF_POS" -v dir="$2" '
+        $1 == "session" { if (dir == "next" && NR > pos && !target) target = NR; if (dir == "prev" && NR < pos) target = NR }
+        END { if (target) printf "pos(%d)", target }
+      ' <<<"$rows"
+    )
+    printf '%s' "${target:-ignore}"
     exit
     ;;
   render)

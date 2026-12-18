@@ -41,7 +41,17 @@ assert_render 'Show the pane count for a folded tab' $'▾ First session\n  ▸ 
 fold toggle session s1
 assert_render 'Show the tab count for a folded session' '▸ First session (2 tabs)'
 fold toggle session s1
-fold toggle pane w1
+actual=$(bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle tab w2)
+fold toggle tab w2
+if [[ "$actual" != ignore+reload-sync\(* ]]; then
+  printf 'FAIL: %s\nExpected: ignore+reload-sync(...)\nActual: %s\n' 'Report a fold so gg starts over, because reload-sync leaves FZF_ACTION as it was' "$actual" >&2
+  exit 1
+fi
+actual=$(bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle pane w1)
+if [ "$actual" != ignore ]; then
+  printf 'FAIL: %s\nExpected: ignore\nActual: %s\n' 'Report an action on a pane row so gg starts over' "$actual" >&2
+  exit 1
+fi
 assert_render 'Preserve tab folds and ignore toggles on pane rows' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
 fold toggle tab w1
 fold toggle tab w1
