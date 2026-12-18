@@ -19,7 +19,7 @@ require("rex_pack").setup({
 
 - `open_key`: the key that opens and closes the picker. You can also bind the `pane_picker` action yourself.
 - `bounds`: the picker's position and size as fractions of the screen, `{ x, y, width, height }`. Defaults to `{ 0.25, 0.15, 0.5, 0.6 }`.
-- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it. A key made of one character typed twice, like `gg`, runs its action when that character is pressed twice in a row. A key you set replaces any default key that uses the same character, so `g` replaces the default `gg`. A character cannot be bound both alone and twice in your own `keys`.
+- `keys`: maps keys to actions. Merged with the defaults. Set a key to `false` to remove it. A key made of one character typed twice, like `gg`, runs its action when that character is pressed twice in a row. A key you set replaces any default key that uses the same character, so `g` replaces the default `gg`, and `jj` replaces the default `j`. `j` then no longer moves down. A character cannot be bound both alone and twice in your own `keys`.
 
 Default `keys`:
 
