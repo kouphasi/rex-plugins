@@ -19,7 +19,7 @@ end
 
 local cases = {
   default = {},
-  no_moves = { keys = { j = false, k = false, l = false, h = false, space = false } },
+  no_moves = { keys = { j = false, k = false, l = false, h = false, space = false, R = false, M = false } },
 }
 
 for name, opts in pairs(cases) do

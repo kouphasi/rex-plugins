@@ -67,3 +67,19 @@ mv "$REX_PANE_PICKER_STATE/list.loaded" "$REX_PANE_PICKER_STATE/list"
 FZF_DEFAULT_OPTS='--accept-nth=2' assert_jump 'Ignore --accept-nth from FZF_DEFAULT_OPTS while filtered' next 1 'e' 'pos(2)'
 FZF_DEFAULT_OPTS='--tac' assert_jump 'Count rows in the order --tac from FZF_DEFAULT_OPTS shows them' next 1 '' 'pos(2)'
 FZF_DEFAULT_OPTS='--tac' assert_jump 'Jump back in the order --tac from FZF_DEFAULT_OPTS shows them' prev 4 '' 'pos(2)'
+
+reload='reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+assert_close_all() {
+  local name=$1 kind=$2 session=$3 query=$4 expected=$5 actual
+  actual=$(FZF_QUERY=$query bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all "$kind" "$session")
+  bash "$REX_PANE_PICKER_DIR/refresh.sh" open_all >/dev/null
+  if [ "$actual" != "$expected" ]; then
+    printf 'FAIL: %s\nExpected: %s\nActual: %s\n' "$name" "$expected" "$actual" >&2
+    exit 1
+  fi
+}
+
+assert_close_all 'Move from a pane to its session before folding everything' pane s2 '' "pos(5)+$reload"
+assert_close_all 'Leave a session row in place when folding everything' session s2 '' "$reload"
+assert_close_all 'Count matching rows when folding everything while filtered' tab s2 'e' "pos(2)+$reload"
+assert_close_all 'Stay when the filter hides the session row' pane s2 'zsh' "$reload"

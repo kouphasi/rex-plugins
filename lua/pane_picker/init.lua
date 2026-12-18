@@ -11,6 +11,8 @@ local config = {
     l = "next_session",
     h = "prev_session",
     space = "toggle",
+    R = "open_all",
+    M = "close_all",
     enter = "select",
     ["/"] = "filter",
     q = "quit",
@@ -19,6 +21,8 @@ local config = {
 }
 
 local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {1} {5}'
+local OPEN_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" open_all'
+local CLOSE_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all {1} {2}'
 local REFRESH_ACTION = 'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
 local NEXT_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 local PREV_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
@@ -44,6 +48,8 @@ local function picker_command()
     prev_session = PREV_SESSION_ACTION,
     select = "accept",
     toggle = TOGGLE_ACTION,
+    open_all = OPEN_ALL_ACTION,
+    close_all = CLOSE_ALL_ACTION,
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
     refresh = REFRESH_ACTION,
@@ -86,6 +92,7 @@ local function picker_command()
       { "Move", "down", "up" },
       { "Session", "next_session", "prev_session" },
       { "Toggle", "toggle" },
+      { "Open/Close all", "open_all", "close_all" },
     },
     {
       { "Select", "select" },

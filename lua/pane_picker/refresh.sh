@@ -1,5 +1,30 @@
 #!/usr/bin/env bash
 
+RELOAD='reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+
+render() {
+  awk -F '\t' '
+    FILENAME == ARGV[1] { folded[$0] = 1; next }
+    NF < 8 || ($1 != "session" && $2 in folded) || ($1 == "pane" && $4 in folded) { next }
+    {
+      prefix = $1 FS $2 FS $3 FS $4 FS $5 FS $6 FS
+      if ($1 != "pane" && $5 in folded) {
+        text = $7
+        gsub(/%09/, FS, text)
+        gsub(/%25/, "%", text)
+      } else {
+        text = substr($0, length(prefix) + length($7) + 2)
+      }
+      print prefix text
+    }
+  ' "$REX_PANE_FOLDS" "$REX_PANE_PICKER_STATE/list"
+}
+
+shown() {
+  [ -f "$REX_PANE_PICKER_STATE/list" ] || return 1
+  render | fzf --filter="${FZF_QUERY:-}" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth="$1"
+}
+
 case "${1:-}" in
   toggle)
     case "$2" in
@@ -10,15 +35,28 @@ case "${1:-}" in
           END { if (!found) print id }
         ' "$REX_PANE_FOLDS" >"$REX_PANE_FOLDS.tmp" &&
           mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
-          printf '%s\n' 'reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
+          printf '%s\n' "$RELOAD"
         ;;
     esac
     exit
     ;;
+  open_all)
+    : >"$REX_PANE_FOLDS"
+    printf '%s\n' "$RELOAD"
+    exit
+    ;;
+  close_all)
+    move=
+    if [ "${2:-}" != session ]; then
+      move=$(shown 6 | awk -v id="${3:-}" '$0 == id { printf "pos(%d)+", NR; exit }')
+    fi
+    awk -F '\t' '$1 != "pane" && !seen[$5]++ { print $5 }' "$REX_PANE_PICKER_STATE/list" >"$REX_PANE_FOLDS.tmp" &&
+      mv "$REX_PANE_FOLDS.tmp" "$REX_PANE_FOLDS" &&
+      printf '%s%s\n' "$move" "$RELOAD"
+    exit
+    ;;
   jump)
-    [ -n "${FZF_POS:-}" ] && [ -f "$REX_PANE_PICKER_STATE/list" ] || exit 0
-    rows=$(bash "$0" render) || exit 0
-    rows=$(fzf --filter="${FZF_QUERY:-}" --ansi --no-sort --delimiter='\t' --with-nth=7 --accept-nth=1 <<<"$rows") || exit 0
+    [ -n "${FZF_POS:-}" ] && rows=$(shown 1) || exit 0
     awk -F '\t' -v pos="$FZF_POS" -v dir="$2" '
       $1 == "session" { if (dir == "next" && NR > pos && !target) target = NR; if (dir == "prev" && NR < pos) target = NR }
       END { if (target) printf "pos(%d)", target }
@@ -26,21 +64,7 @@ case "${1:-}" in
     exit
     ;;
   render)
-    awk -F '\t' '
-      FILENAME == ARGV[1] { folded[$0] = 1; next }
-      NF < 8 || ($1 != "session" && $2 in folded) || ($1 == "pane" && $4 in folded) { next }
-      {
-        prefix = $1 FS $2 FS $3 FS $4 FS $5 FS $6 FS
-        if ($1 != "pane" && $5 in folded) {
-          text = $7
-          gsub(/%09/, FS, text)
-          gsub(/%25/, "%", text)
-        } else {
-          text = substr($0, length(prefix) + length($7) + 2)
-        }
-        print prefix text
-      }
-    ' "$REX_PANE_FOLDS" "$REX_PANE_PICKER_STATE/list"
+    render
     exit
     ;;
 esac
@@ -63,8 +87,8 @@ worker_status=$?
 trap - TERM INT HUP
 
 if [ "$worker_status" -eq 0 ]; then
-  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)+change-footer:%s\n' \
-    "${snapshot##*/}" "$PANE_PICKER_FOOTER"
+  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+%s+change-footer:%s\n' \
+    "${snapshot##*/}" "$RELOAD" "$PANE_PICKER_FOOTER"
 else
   rm -f "$snapshot"
   restore_footer
