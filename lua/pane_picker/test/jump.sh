@@ -34,11 +34,11 @@ assert_jump() {
 
 assert_jump 'Jump from a session to the next session' next 1 '' 'pos(5)'
 assert_jump 'Jump from a pane to the next session' next 3 '' 'pos(5)'
-assert_jump 'Stay on the last session when jumping forward' next 8 '' ''
-assert_jump 'Stay past the last session when jumping forward' next 9 '' ''
+assert_jump 'Stay on the last session when jumping forward' next 8 '' 'ignore'
+assert_jump 'Stay past the last session when jumping forward' next 9 '' 'ignore'
 assert_jump 'Jump from a pane to its own session' prev 7 '' 'pos(5)'
 assert_jump 'Jump from a session to the previous session' prev 5 '' 'pos(1)'
-assert_jump 'Stay on the first session when jumping back' prev 1 '' ''
+assert_jump 'Stay on the first session when jumping back' prev 1 '' 'ignore'
 
 bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle session s1 >/dev/null
 assert_jump 'Count rows after a folded session' next 1 '' 'pos(2)'
@@ -52,14 +52,14 @@ bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle tab w2 >/dev/null
 
 assert_jump 'Count only matching rows while filtered' next 1 'e' 'pos(2)'
 assert_jump 'Jump back among matching rows while filtered' prev 3 'e' 'pos(2)'
-assert_jump 'Stay when no session matches the filter' next 1 'nvim' ''
-assert_jump 'Stay when no row matches the filter' next 1 'nothing' ''
-assert_jump 'Stay when the cursor position is unknown' next '' '' ''
+assert_jump 'Stay when no session matches the filter' next 1 'nvim' 'ignore'
+assert_jump 'Stay when no row matches the filter' next 1 'nothing' 'ignore'
+assert_jump 'Stay when the cursor position is unknown' next '' '' 'ignore'
 
 mv "$REX_PANE_PICKER_STATE/list" "$REX_PANE_PICKER_STATE/list.loaded"
 actual=$(FZF_POS=1 bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next 2>&1)
-if [ -n "$actual" ]; then
-  printf 'FAIL: %s\nExpected no output\nActual: %s\n' 'Stay before the first load finishes' "$actual" >&2
+if [ "$actual" != ignore ]; then
+  printf 'FAIL: %s\nExpected: ignore\nActual: %s\n' 'Stay before the first load finishes' "$actual" >&2
   exit 1
 fi
 mv "$REX_PANE_PICKER_STATE/list.loaded" "$REX_PANE_PICKER_STATE/list"

@@ -134,6 +134,7 @@ assert_press 'Move to the top on gg' first default g g
 assert_press 'Wait again after gg' deselect-all default g g g
 assert_press 'Start over when another key comes between the two g presses' deselect-all default g j g
 assert_press 'Start over when a fold comes between' deselect-all default g space g
+assert_press 'Start over when a session jump that does not move comes between' deselect-all default g l g
 actual=$(press default pane g space g)
 assert_equal 'Start over when a toggle on a pane row comes between' "$actual" deselect-all
 assert_equal 'Move to the bottom with G' "$(bind_of default G)" last
