@@ -52,18 +52,27 @@ wrap_hints() {
   done <<<"$1"
 }
 
-footer() {
-  local text=${PANE_PICKER_FOOTER:-} help=${PANE_PICKER_HELP:-} narrow=${PANE_PICKER_NARROW_FOOTER:-} line
-  if [ -n "$narrow" ]; then
-    while IFS= read -r line; do
-      if ! fits "$line"; then
-        text=${text//" | $narrow"/}
-        help=$text${help:+$'\n'"$help"}
-        text=$narrow
-        break
+fit_footer() {
+  local narrow=${PANE_PICKER_NARROW_FOOTER:-} line
+  text=${PANE_PICKER_FOOTER:-} help=${PANE_PICKER_HELP:-}
+  [ -n "$narrow" ] || return 0
+  while IFS= read -r line; do
+    if ! fits "$line"; then
+      if [ "$text" = "$narrow" ]; then
+        text=
+      else
+        text=${text%" | $narrow"}
       fi
-    done <<<"$text"
-  fi
+      help=${text:+$text${help:+$'\n'}}$help
+      text=$narrow
+      return
+    fi
+  done <<<"$text"
+}
+
+footer() {
+  local text help
+  fit_footer
   text=${1-$text}
   if [ -f "$REX_PANE_PICKER_STATE/help" ] && [ -n "$help" ]; then
     text+=${text:+$'\n'}$(wrap_hints "$help")
@@ -128,7 +137,8 @@ case "${1:-}" in
     exit
     ;;
   help)
-    if [ -f "$REX_PANE_PICKER_STATE/help" ]; then
+    fit_footer
+    if [ -f "$REX_PANE_PICKER_STATE/help" ] || [ -z "$help" ]; then
       rm -f "$REX_PANE_PICKER_STATE/help"
     else
       : >"$REX_PANE_PICKER_STATE/help"

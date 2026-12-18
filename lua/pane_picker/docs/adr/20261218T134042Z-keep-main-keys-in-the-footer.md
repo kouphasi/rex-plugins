@@ -31,6 +31,6 @@ The preview window was tried first as the drawer, at the bottom and hidden at st
 - The help drawer takes the bottom rows for its lines, and no more than it needs.
 - A drawer line wider than the picker is split at ` | `, and the hints that do not fit move to the next line, so the drawer grows by a line instead of cutting a hint off. A single hint wider than the picker is still cut off. When the key line falls back to `Help: ?`, the drawer lines stay.
 - A refresh shows `Refreshing...` in place of the key line only, through a `transform` that asks the refresh script for the footer. With the drawer open, the drawer lines stay, so the list does not jump up and down on each `r`. This replaces the fixed `change-footer(Refreshing...)` of [Show refresh progress in the footer](20261214T144528Z-refresh-status-indicator.md).
-- A press of `?` while `Refreshing...` is shown replaces it with the footer, and the load restores the footer again when it ends.
+- A press of `?` or a resize while `Refreshing...` is shown replaces it with the footer, and the load restores the footer again when it ends.
 - The fallback compares the number of characters in a line, plus 3, with `FZF_COLUMNS`. fzf indents the footer by two columns and keeps one more free, so a line of 60 characters is cut at 60 to 62 columns and fits from 63. The hints are ASCII, so the number of characters is their width, unless a key is named with wide characters.
 - A resize or `?` between the two presses of `gg` replaces the mark, like a refresh does, and `gg` has to be pressed again.

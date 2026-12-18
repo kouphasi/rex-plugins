@@ -46,7 +46,7 @@ In the filter input, type to filter. `enter` jumps and `esc` hides the input. Ot
 
 The list loads when the picker opens. Press `r` to reload it.
 
-The footer shows `enter`, `l` / `h`, `/`, `q`, and `?`. Press `?` to open a drawer at the bottom of the picker that lists the other keys, and press it again to close it. If the footer is wider than the picker, it shows only `Help: ?`. If no key is bound to `help`, the footer lists every key instead.
+The footer shows `enter`, `l` / `h`, `/`, `q`, and `?`. Press `?` to open a drawer at the bottom of the picker that lists the other keys, and press it again to close it. If the footer is wider than the picker, it shows only `Help: ?`, and the drawer also lists the keys it hid. If no key is bound to `help`, the footer lists every key instead.
 
 ## How it works
 

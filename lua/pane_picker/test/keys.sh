@@ -163,6 +163,7 @@ assert_equal 'Jump to the previous session with h' "$(bind_of default h)" 'trans
 footer_at() {
   (
     load_env "$1"
+    [ -z "${notice:-}" ] || export PANE_PICKER_NOTICE="$notice"
     export REX_PANE_PICKER_STATE="$out/help_state"
     rm -rf "$REX_PANE_PICKER_STATE"
     mkdir "$REX_PANE_PICKER_STATE"
@@ -204,6 +205,9 @@ assert_equal 'Fit the footer again when the picker is resized' "$(bind_of defaul
 
 assert_equal 'Show the footer when it fits the picker' "$(footer_at default $((${#main} + 3)) footer)" "change-footer:$main"
 assert_equal 'Show only the help key when the footer is wider than the picker' "$(footer_at default $((${#main} + 2)) footer)" 'change-footer:Help: ?'
+assert_equal 'Show the notice above the footer without counting it for the fallback' \
+  "$(notice="$(printf '%080d' 0)" footer_at default $((${#main} + 3)) help)" \
+  "change-footer:$(printf '%080d' 0)"$'\n'"$main"$'\n'"$drawer"
 assert_equal 'Show the footer when the width is unknown' "$(footer_at default '' footer)" "change-footer:$main"
 
 assert_equal 'Leave refresh and fold-all out of the help drawer when they are turned off' "$(env_of no_fold_all PANE_PICKER_HELP)" \
@@ -214,6 +218,12 @@ assert_equal 'Leave out the help drawer when it has nothing to list' "$(env_of n
 assert_equal 'Fall back to the help key when the drawer has nothing else to list' "$(footer_at no_drawer 10 footer)" 'change-footer:Help: ?'
 assert_equal 'List the footer keys in the drawer when the drawer has nothing else to list' "$(footer_at no_drawer 30 help)" \
   $'change-footer:Help: ?\nSelect: enter\nSession: l/h | Filter: /\nQuit: q'
+assert_equal 'Keep the drawer closed when ? is pressed while it has nothing to list' "$(footer_at no_drawer 80 help 30 footer)" \
+  'change-footer:Help: ?'
+assert_equal 'Close the drawer when ? is pressed while it shows nothing' "$(footer_at no_drawer 30 help 80 help 30 footer)" \
+  'change-footer:Help: ?'
+assert_equal 'Show the help key only once when every footer key but help is turned off' "$(footer_at no_main 9 help)" \
+  $'change-footer:Help: ?\nMove: j/k\nTop/Bottom: gg/G\nToggle: space\nOpen/Close all: R/M\nRefresh: r'
 assert_equal 'Show the help key in the footer when the drawer lists only refresh' "$(env_of only_refresh PANE_PICKER_FOOTER)" "$main"
 assert_equal 'Leave the help key out of the footer for old fzf when the drawer lists only refresh' \
   "$(env_of only_refresh PANE_PICKER_BASIC_FOOTER)" 'Select: enter | Session: l/h | Filter: / | Quit: q'
@@ -240,6 +250,7 @@ assert_equal 'Show every key in the footer when help is turned off' "$(env_of no
 assert_equal 'Leave refresh out of the footer for old fzf when help is turned off' "$(env_of no_help PANE_PICKER_BASIC_FOOTER)" \
   $'Select: enter | Session: l/h | Filter: / | Quit: q\nMove: j/k | Top/Bottom: gg/G | Toggle: space\nOpen/Close all: R/M'
 assert_equal 'Leave out the help drawer when help is turned off' "$(env_of no_help PANE_PICKER_HELP)" ''
+assert_equal 'Do not rebuild the footer on resize when help is turned off' "$(bind_of no_help resize)" ''
 
 assert_equal 'Toggle the help drawer with a rebound key' "$(bind_of rebound_help H)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" help'
 assert_equal 'Show the rebound help key in the footer' "$(env_of rebound_help PANE_PICKER_FOOTER)" \
