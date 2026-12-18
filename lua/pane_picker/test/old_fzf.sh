@@ -5,7 +5,7 @@ test_dir=$(cd "$(dirname "$0")" && pwd)
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
 
-refresh='bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+refresh='bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" bg'
 
 filter_bind() {
   printf -- '--bind=%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s %s || printf %%s "$PANE_PICKER_%s"' "$1" "$2" "$3"

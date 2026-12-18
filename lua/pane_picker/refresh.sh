@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 FOOTER_MARGIN=3
+FOOTER_ACTION='transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" footer'
 RELOAD='ignore+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)'
 
 render() {
@@ -52,17 +53,20 @@ wrap_hints() {
 }
 
 footer() {
-  local text=${1-${PANE_PICKER_FOOTER:-}} line
-  if [ -z "${1+set}" ] && [ -n "${PANE_PICKER_NARROW_FOOTER:-}" ]; then
+  local text=${PANE_PICKER_FOOTER:-} help=${PANE_PICKER_HELP:-} narrow=${PANE_PICKER_NARROW_FOOTER:-} line
+  if [ -n "$narrow" ]; then
     while IFS= read -r line; do
       if ! fits "$line"; then
-        text=$PANE_PICKER_NARROW_FOOTER
+        text=${text//" | $narrow"/}
+        help=$text${help:+$'\n'"$help"}
+        text=$narrow
         break
       fi
     done <<<"$text"
   fi
-  if [ -f "$REX_PANE_PICKER_STATE/help" ] && [ -n "${PANE_PICKER_HELP:-}" ]; then
-    text+=${text:+$'\n'}$(wrap_hints "$PANE_PICKER_HELP")
+  text=${1-$text}
+  if [ -f "$REX_PANE_PICKER_STATE/help" ] && [ -n "$help" ]; then
+    text+=${text:+$'\n'}$(wrap_hints "$help")
   fi
   if [ -n "${PANE_PICKER_NOTICE:-}" ]; then
     text="$PANE_PICKER_NOTICE"${text:+$'\n'"$text"}
@@ -143,11 +147,15 @@ case "${1:-}" in
 esac
 
 restore_footer() {
-  printf 'change-footer:%s\n' "$(footer)"
+  if [ "${1:-}" = bg ]; then
+    printf '%s\n' "$FOOTER_ACTION"
+  else
+    printf 'change-footer:%s\n' "$(footer)"
+  fi
 }
 
 snapshot=$(mktemp "$REX_PANE_PICKER_STATE/list.XXXXXX") || {
-  restore_footer
+  restore_footer "${1:-}"
   exit 1
 }
 
@@ -160,9 +168,9 @@ worker_status=$?
 trap - TERM INT HUP
 
 if [ "$worker_status" -eq 0 ]; then
-  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+%s+change-footer:%s\n' \
-    "${snapshot##*/}" "$RELOAD" "$(footer)"
+  printf 'execute-silent(mv "$REX_PANE_PICKER_STATE/%s" "$REX_PANE_PICKER_STATE/list")+%s+%s\n' \
+    "${snapshot##*/}" "$RELOAD" "$(restore_footer "${1:-}")"
 else
   rm -f "$snapshot"
-  restore_footer
+  restore_footer "${1:-}"
 fi

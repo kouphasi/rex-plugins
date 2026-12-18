@@ -150,13 +150,13 @@ assert_press 'Fold the row on tt with its fields quoted' \
 assert_equal 'Fold the tab under the cursor on tt, with a space in its ID kept' "$(cat "$out/state/folds")" 'w 1'
 assert_press 'Keep the mark through a key with no binding' first default g x g
 assert_press 'Refresh on rr' \
-  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"' rebound_refresh r r
+  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" bg' rebound_refresh r r
 assert_press 'Wait for a second r after the first r' deselect-all rebound_refresh r
 assert_equal 'Bind g alone when gg is set to false' "$(bind_of single_g g)" first
 assert_equal 'Bind nothing to g when gg is set to false' "$(bind_of no_gg g)" ''
 assert_equal 'Drop the default gg when g is set' "$(bind_of user_g g)" down
 assert_press 'Refresh on rr in place of the default r' \
-  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"' user_rr r r
+  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" bg' user_rr r r
 assert_equal 'Refuse g and gg both set in keys' "$(cat "$out/conflict.error")" "pane_picker: keys 'g' and 'gg' both use g"
 assert_equal 'Jump to the next session with l' "$(bind_of default l)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 assert_equal 'Jump to the previous session with h' "$(bind_of default h)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
@@ -191,10 +191,14 @@ assert_equal 'Close the help drawer on the second press' "$(footer_at default 80
 assert_equal 'Keep the help drawer open when the footer is restored' "$(footer_at default 80 help footer)" "change-footer:$main"$'\n'"$drawer"
 assert_equal 'Keep the help drawer open while refreshing' "$(footer_at default 80 help refreshing)" $'change-footer:Refreshing...\n'"$drawer"
 assert_equal 'Show only Refreshing... while refreshing with the help drawer closed' "$(footer_at default 80 refreshing)" 'change-footer:Refreshing...'
-assert_equal 'Move drawer hints that do not fit to the next line' "$(footer_at default 40 help)" \
-  $'change-footer:Help: ?\nMove: j/k | Top/Bottom: gg/G\nToggle: space\nOpen/Close all: R/M | Refresh: r'
-assert_equal 'Keep the help drawer open below the help key when the footer falls back' "$(footer_at default 50 help)" \
-  $'change-footer:Help: ?\n'"$drawer"
+assert_equal 'List the footer keys in the drawer and move hints that do not fit to the next line' "$(footer_at default 40 help)" \
+  $'change-footer:Help: ?\nSelect: enter | Session: l/h\nFilter: / | Quit: q\nMove: j/k | Top/Bottom: gg/G\nToggle: space\nOpen/Close all: R/M | Refresh: r'
+assert_equal 'Keep the footer keys in the drawer while refreshing at a narrow width' "$(footer_at default 40 help refreshing)" \
+  $'change-footer:Refreshing...\nSelect: enter | Session: l/h\nFilter: / | Quit: q\nMove: j/k | Top/Bottom: gg/G\nToggle: space\nOpen/Close all: R/M | Refresh: r'
+assert_equal 'Show the full footer keys in the drawer at 62 columns without the help hint' "$(footer_at default 62 help)" \
+  $'change-footer:Help: ?\nSelect: enter | Session: l/h | Filter: / | Quit: q\n'"$drawer"
+assert_equal 'Keep the footer keys in the drawer below the help key when the footer falls back' "$(footer_at default 50 help)" \
+  $'change-footer:Help: ?\nSelect: enter | Session: l/h | Filter: /\nQuit: q\n'"$drawer"
 assert_equal 'Fit the footer again when the picker is resized' "$(bind_of default resize)" \
   'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" footer'
 
@@ -207,8 +211,29 @@ assert_equal 'Leave refresh and fold-all out of the help drawer when they are tu
 assert_equal 'Leave help out of the footer when the drawer has nothing to list' "$(env_of no_drawer PANE_PICKER_FOOTER)" \
   'Select: enter | Session: l/h | Filter: / | Quit: q'
 assert_equal 'Leave out the help drawer when it has nothing to list' "$(env_of no_drawer PANE_PICKER_HELP)" ''
-assert_equal 'Keep the footer when it has no help key to fall back to' "$(footer_at no_drawer 10 footer)" \
-  'change-footer:Select: enter | Session: l/h | Filter: / | Quit: q'
+assert_equal 'Fall back to the help key when the drawer has nothing else to list' "$(footer_at no_drawer 10 footer)" 'change-footer:Help: ?'
+assert_equal 'List the footer keys in the drawer when the drawer has nothing else to list' "$(footer_at no_drawer 30 help)" \
+  $'change-footer:Help: ?\nSelect: enter\nSession: l/h | Filter: /\nQuit: q'
+assert_equal 'Show the help key in the footer when the drawer lists only refresh' "$(env_of only_refresh PANE_PICKER_FOOTER)" "$main"
+assert_equal 'Leave the help key out of the footer for old fzf when the drawer lists only refresh' \
+  "$(env_of only_refresh PANE_PICKER_BASIC_FOOTER)" 'Select: enter | Session: l/h | Filter: / | Quit: q'
+
+mkdir "$out/bin"
+printf '#!/usr/bin/env bash\n' >"$out/bin/rex"
+chmod +x "$out/bin/rex"
+refresh_end() {
+  (
+    load_env default
+    export PATH="$out/bin:$PATH" REX_PANE_PICKER_STATE="$out/refresh_state" REX_PANE_PICKER_REFRESH_DELAY=0
+    rm -rf "$REX_PANE_PICKER_STATE"
+    mkdir "$REX_PANE_PICKER_STATE"
+    FZF_COLUMNS=80 bash "$test_dir/../refresh.sh" "$@" | sed 's/list\.[A-Za-z0-9]*/list.X/'
+  )
+}
+assert_equal 'Ask fzf for the footer after a background refresh, so a resize during it is not undone' "$(refresh_end bg)" \
+  'execute-silent(mv "$REX_PANE_PICKER_STATE/list.X" "$REX_PANE_PICKER_STATE/list")+ignore+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)+transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" footer'
+assert_equal 'Restore the footer directly after a load on old fzf' "$(refresh_end)" \
+  'execute-silent(mv "$REX_PANE_PICKER_STATE/list.X" "$REX_PANE_PICKER_STATE/list")+ignore+reload-sync(bash "$REX_PANE_PICKER_DIR/refresh.sh" render)+change-footer:'"$main"
 
 assert_equal 'Show every key in the footer when help is turned off' "$(env_of no_help PANE_PICKER_FOOTER)" \
   $'Select: enter | Session: l/h | Filter: / | Quit: q\nMove: j/k | Top/Bottom: gg/G | Toggle: space\nOpen/Close all: R/M | Refresh: r'

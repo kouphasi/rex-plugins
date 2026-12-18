@@ -27,7 +27,7 @@ local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {
 local OPEN_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" open_all'
 local CLOSE_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all {1} {2}'
 local REFRESH_ACTION =
-  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" bg'
 local NEXT_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 local PREV_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
 local FOOTER_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" footer'
@@ -170,23 +170,21 @@ local function picker_command()
     { { "Move", "down", "up" }, { "Top/Bottom", "first", "last" }, { "Toggle", "toggle" } },
     { { "Open/Close all", "open_all", "close_all" }, { "Refresh", "refresh" } },
   })
-  local has_help = footer_keys.help and #drawer > 0
   local main_row = {
     { "Select", "select" },
     { "Session", "next_session", "prev_session" },
     { "Filter", "filter" },
     { "Quit", "quit" },
   }
-  if has_help then
-    table.insert(main_row, { "Help", "help" })
-  end
   local main = hint_lines({ main_row })
+  table.insert(main_row, { "Help", "help" })
+  local main_with_help = hint_lines({ main_row })
   table.insert(command, "--bind=resize:" .. FOOTER_ACTION)
-  if has_help then
+  if footer_keys.help then
     env.PANE_PICKER_HELP = join_lines(drawer)
     env.PANE_PICKER_BASIC_HELP = join_lines(basic_drawer)
-    env.PANE_PICKER_FOOTER = join_lines(main)
-    env.PANE_PICKER_BASIC_FOOTER = env.PANE_PICKER_FOOTER
+    env.PANE_PICKER_FOOTER = join_lines(#drawer > 0 and main_with_help or main)
+    env.PANE_PICKER_BASIC_FOOTER = join_lines(#basic_drawer > 0 and main_with_help or main)
     env.PANE_PICKER_NARROW_FOOTER = "Help: " .. table.concat(footer_keys.help, "/")
   else
     env.PANE_PICKER_FOOTER = join_lines(main, drawer)
