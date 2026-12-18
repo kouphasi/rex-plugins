@@ -24,12 +24,14 @@ local cases = {
   twice_toggle = { keys = { space = false, tt = "toggle" } },
   rebound_refresh = { keys = { r = false, rr = "refresh" } },
   single_g = { keys = { gg = false, g = "first" } },
+  user_g = { keys = { g = "down" } },
+  user_rr = { keys = { rr = "refresh" } },
   no_moves = { keys = { j = false, k = false, l = false, h = false, space = false } },
 }
 
 do
   local plugin = dofile(rex.args.dir .. "/init.lua")
-  plugin.setup({ keys = { g = "down" } })
+  plugin.setup({ keys = { g = "down", gg = "first" } })
   local ok, err = pcall(actions.pane_picker.run, { block_id = "block", session_id = "session", client_id = "client" })
   local out = assert(io.open(rex.args.out .. "/conflict.error", "w"))
   out:write(ok and "" or tostring(err))

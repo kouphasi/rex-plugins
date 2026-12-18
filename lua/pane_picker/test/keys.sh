@@ -152,7 +152,10 @@ assert_press 'Refresh on rr' \
 assert_press 'Wait for a second r after the first r' deselect-all rebound_refresh r
 assert_equal 'Bind g alone when gg is set to false' "$(bind_of single_g g)" first
 assert_equal 'Bind nothing to g when gg is set to false' "$(bind_of no_gg g)" ''
-assert_equal 'Refuse g and gg bound at once' "$(cat "$out/conflict.error")" "pane_picker: keys 'g' and 'gg' both use g"
+assert_equal 'Drop the default gg when g is set' "$(bind_of user_g g)" down
+assert_press 'Refresh on rr in place of the default r' \
+  'bg-cancel+change-footer(Refreshing...)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"' user_rr r r
+assert_equal 'Refuse g and gg both set in keys' "$(cat "$out/conflict.error")" "pane_picker: keys 'g' and 'gg' both use g"
 assert_equal 'Jump to the next session with l' "$(bind_of default l)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 assert_equal 'Jump to the previous session with h' "$(bind_of default h)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
 assert_equal 'Split the footer into moves and actions' "$(env_of default PANE_PICKER_FOOTER)" \

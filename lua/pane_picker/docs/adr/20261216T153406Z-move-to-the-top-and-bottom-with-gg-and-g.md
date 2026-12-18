@@ -26,7 +26,7 @@ These were not chosen:
 - A time limit on the second press, like Vim's `timeoutlen`. It needs a clock, and the same keys would act differently when pressed slowly.
 - A different no-op action as the mark for each key typed twice. fzf has few actions that do nothing on screen, so this would limit how many such keys can be bound.
 
-Binding a character both alone and twice, such as `g` and `gg`, raises an error when the picker opens, because fzf would have only one binding for `g`. Two spaces are not taken as a key typed twice, because fzf names that key `space`.
+fzf has only one binding for `g`, so `g` and `gg` cannot both be bound. When a key in `opts.keys` uses the same character as a default key that `opts.keys` does not mention, `setup` removes the default. A user who already bound `g` keeps it after `gg` became a default, instead of getting an error each time the picker opens. When `opts.keys` sets both `g` and `gg`, the picker raises an error when it opens, because neither can be preferred. Two spaces are not taken as a key typed twice, because fzf names that key `space`.
 
 The filter unbinds `g` and `G` like the other keys, so they can be typed ([Pause selection tracking while filtering](20261214T114452Z-pause-selection-tracking-while-filtering.md)).
 
@@ -35,6 +35,7 @@ The filter unbinds `g` and `G` like the other keys, so they can be typed ([Pause
 - `gg` and `G` move to the first and last row of the list fzf shows, folded or filtered.
 - Any action can be bound to a character typed twice, for example `dd = "toggle"`, next to `gg`.
 - `g` alone does nothing visible.
+- A key in `opts.keys` such as `jj` also removes the default `j`.
 - A key with no binding between the two presses does not start over, so `g`, `x`, `g` moves to the top. fzf cannot bind every other key at once. Keys turned off with `false`, and `r` on fzf before 0.73.0, count as having no binding.
 - If a refresh finishes between the two presses, the footer update it prints replaces the mark, and `gg` has to be pressed again.
 - A new `transform` that can print nothing, or prints only a reload, has to print `ignore` too, or `gg` will see the mark through it.

@@ -373,7 +373,15 @@ local M = {}
 function M.setup(opts)
   opts = opts or {}
   config.bounds = opts.bounds or config.bounds
-  for key, action in pairs(opts.keys or {}) do
+  local keys = opts.keys or {}
+  for key, action in pairs(keys) do
+    if action then
+      for default in pairs(config.keys) do
+        if keys[default] == nil and fzf_key(default) == fzf_key(key) then
+          config.keys[default] = nil
+        end
+      end
+    end
     config.keys[key] = action
   end
   if opts.open_key then
