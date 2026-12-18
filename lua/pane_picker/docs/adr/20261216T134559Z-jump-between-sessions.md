@@ -27,5 +27,5 @@ The filter unbinds `l` and `h` like the other keys, so they can be typed ([Pause
 - A filter that matches no session row makes `l` and `h` do nothing.
 - When a filter hides the session row of the current tab or pane, `h` cannot go to the start of its own session. It jumps to the last visible session row before the cursor, which belongs to an earlier session, or does nothing when there is none.
 - Each jump renders the list and runs `fzf --filter` once. The list is small, so this is quick.
-- The footer would not fit in the default width on one line, so it has two: moves (`j/k`, `l/h`, toggle) and actions (select, filter, refresh, quit). [Keep the main keys in the footer and the rest in a help drawer on `?`](20261218T134042Z-keep-main-keys-in-the-footer.md) keeps only `l/h`, select, filter and quit in the footer.
+- The footer would not fit in the default width on one line, so it has two: moves (`j/k`, `l/h`, toggle) and actions (select, filter, refresh, quit).
 - The test stub for fzf implements `--filter` as a substring match, with `--accept-nth`, `--tac` and the exit status of fzf, because CI has no fzf.
