@@ -23,8 +23,8 @@ render() {
   bash "$REX_PANE_PICKER_DIR/refresh.sh" render
 }
 
-toggle() {
-  bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle "$@" >/dev/null
+fold() {
+  bash "$REX_PANE_PICKER_DIR/refresh.sh" "$@" >/dev/null
 }
 
 assert_render() {
@@ -36,13 +36,13 @@ assert_render() {
   fi
 }
 
-toggle tab w1
+fold toggle tab w1
 assert_render 'Show the pane count for a folded tab' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
-toggle session s1
+fold toggle session s1
 assert_render 'Show the tab count for a folded session' '▸ First session (2 tabs)'
-toggle session s1
+fold toggle session s1
 actual=$(bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle tab w2)
-toggle tab w2
+fold toggle tab w2
 if [[ "$actual" != ignore+reload-sync\(* ]]; then
   printf 'FAIL: %s\nExpected: ignore+reload-sync(...)\nActual: %s\n' 'Report a fold so gg starts over, because reload-sync leaves FZF_ACTION as it was' "$actual" >&2
   exit 1
@@ -53,10 +53,16 @@ if [ "$actual" != ignore ]; then
   exit 1
 fi
 assert_render 'Preserve tab folds and ignore toggles on pane rows' $'▾ First session\n  ▸ First tab\t%09 (2 panes)\n  ▾ Second tab\n      • Third pane'
-toggle tab w1
-toggle tab w1
-toggle tab w1
+fold toggle tab w1
+fold toggle tab w1
+fold toggle tab w1
 assert_render 'Apply every toggle to the same row' "$(cut -f8- "$snapshot")"
+
+fold toggle tab w2
+fold close_all session s1
+assert_render 'Fold every session and tab' '▸ First session (2 tabs)'
+fold open_all
+assert_render 'Unfold every session and tab' "$(cut -f8- "$snapshot")"
 
 bash "$REX_PANE_PICKER_DIR/test/old_fzf.sh"
 

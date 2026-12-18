@@ -29,6 +29,7 @@ Default `keys`:
 | `gg` / `G` | `first` / `last` | Move to the top / bottom |
 | `l` / `h` | `next_session` / `prev_session` | Jump to the next session / back to the start of this or the previous session |
 | `space` | `toggle` | Fold or unfold a session or tab |
+| `R` / `M` | `open_all` / `close_all` | Unfold / fold every session and tab |
 | `enter` | `select` | Jump to the selected pane |
 | `/` | `filter` | Show the filter input |
 | `r` | `refresh` | Reload the pane list |

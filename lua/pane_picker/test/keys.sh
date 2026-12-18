@@ -125,9 +125,9 @@ assert_press() {
   [ "$actual" = "$expected" ] || fail "$name" "$expected" "$actual"
 }
 
-assert_equal 'Unbind g, G, l and h while the filter input is shown' "$(bind_of default /)" 'toggle-track+show-input+unbind(/,G,g,h,j,k,l,q,r,space)'
-assert_equal 'Rebind g, G, l and h when the filter input is hidden' "$(bind_of default esc)" \
-  'transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %s '\''hide-input+toggle-track+rebind(/,G,g,h,j,k,l,q,r,space)'\'' || printf %s "$PANE_PICKER_ESC"'
+assert_equal 'Unbind g, G, l, h, M and R while the filter input is shown' "$(bind_of default /)" 'toggle-track+show-input+unbind(/,G,M,R,g,h,j,k,l,q,r,space)'
+assert_equal 'Rebind g, G, l, h, M and R when the filter input is hidden' "$(bind_of default esc)" \
+  'transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %s '\''hide-input+toggle-track+rebind(/,G,M,R,g,h,j,k,l,q,r,space)'\'' || printf %s "$PANE_PICKER_ESC"'
 
 assert_press 'Wait for a second g after the first g' deselect-all default g
 assert_press 'Move to the top on gg' first default g g
@@ -135,6 +135,8 @@ assert_press 'Wait again after gg' deselect-all default g g g
 assert_press 'Start over when another key comes between the two g presses' deselect-all default g j g
 assert_press 'Start over when a fold comes between' deselect-all default g space g
 assert_press 'Start over when a session jump that does not move comes between' deselect-all default g l g
+assert_press 'Start over when unfolding everything comes between' deselect-all default g R g
+assert_press 'Start over when folding everything comes between' deselect-all default g M g
 actual=$(press default pane g space g)
 assert_equal 'Start over when a toggle on a pane row comes between' "$actual" deselect-all
 assert_equal 'Move to the bottom with G' "$(bind_of default G)" last
@@ -159,8 +161,8 @@ assert_equal 'Refuse g and gg both set in keys' "$(cat "$out/conflict.error")" "
 assert_equal 'Jump to the next session with l' "$(bind_of default l)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 assert_equal 'Jump to the previous session with h' "$(bind_of default h)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
 assert_equal 'Split the footer into moves and actions' "$(env_of default PANE_PICKER_FOOTER)" \
-  $'Move: j/k | Session: l/h | Toggle: space\nSelect: enter | Filter: / | Refresh: r | Quit: q'
+  $'Move: j/k | Session: l/h | Toggle: space | Open/Close all: R/M\nSelect: enter | Filter: / | Refresh: r | Quit: q'
 assert_equal 'Leave refresh out of the footer for old fzf' "$(env_of default PANE_PICKER_BASIC_FOOTER)" \
-  $'Move: j/k | Session: l/h | Toggle: space\nSelect: enter | Filter: / | Quit: q'
+  $'Move: j/k | Session: l/h | Toggle: space | Open/Close all: R/M\nSelect: enter | Filter: / | Quit: q'
 assert_equal 'Drop the moves line when every move key is turned off' "$(env_of no_moves PANE_PICKER_FOOTER)" \
   'Select: enter | Filter: / | Refresh: r | Quit: q'

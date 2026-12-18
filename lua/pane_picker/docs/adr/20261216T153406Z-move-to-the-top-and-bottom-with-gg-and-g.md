@@ -18,7 +18,7 @@ fzf exports `$FZF_ACTION`, the name of the last action performed, and `$FZF_KEY`
 
 When the action is itself a `transform`, such as `toggle`, its command runs inside the outer `transform` instead of being printed. fzf fills placeholders such as `{1}` in the outer command before it runs, quoted for the shell. Printing the action inside quotes would break that quoting, and the inner `transform` would get the values without it.
 
-For the mark to be replaced, every bound key in between has to record an action. `refresh.sh` prints `ignore` where it used to print nothing: a toggle on a pane row, and a fold whose folds file could not be written. A fold prints `ignore+reload-sync(...)` instead of `reload-sync(...)`. Without this, `g`, `space` on a pane row, `g` moved to the top.
+For the mark to be replaced, every bound key in between has to record an action. `refresh.sh` prints `ignore` where it used to print nothing: a toggle on a pane row, and a fold whose folds file could not be written. A fold, and folding or unfolding everything with `M` and `R`, prints `ignore+reload-sync(...)` instead of `reload-sync(...)`. Without this, `g`, `space` on a pane row, `g` moved to the top.
 
 These were not chosen:
 
