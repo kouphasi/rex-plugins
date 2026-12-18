@@ -26,6 +26,7 @@ Default `keys`:
 | Key | Action | What it does |
 | --- | --- | --- |
 | `j` / `k` | `down` / `up` | Move down / up |
+| `l` / `h` | `next_session` / `prev_session` | Jump to the next session / back to the start of this or the previous session |
 | `space` | `toggle` | Fold or unfold a session or tab |
 | `enter` | `select` | Jump to the selected pane |
 | `/` | `filter` | Show the filter input |

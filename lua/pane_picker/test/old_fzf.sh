@@ -11,7 +11,7 @@ filter_bind() {
   printf -- '--bind=%s:transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %%s %s || printf %%s "$PANE_PICKER_%s"' "$1" "$2" "$3"
 }
 
-env -u REX_BLOCK PATH="$test_dir/bin:$PATH" FZF_STUB_OUT="$out" \
+env -u REX_BLOCK -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE PATH="$test_dir/bin:$PATH" FZF_STUB_OUT="$out" \
   PANE_PICKER_REFRESH_ACTION="$refresh" PANE_PICKER_ENTER="$refresh" PANE_PICKER_ESC="$refresh" \
   bash "$test_dir/../pane_picker.sh" \
   "$(filter_bind enter accept-non-empty ENTER)" \
