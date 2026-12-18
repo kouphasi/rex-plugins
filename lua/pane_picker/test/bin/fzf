@@ -4,6 +4,26 @@ if [ "${1:-}" = --version ]; then
   echo '0.72.0 (stub)'
   exit
 fi
+query= nth=0 with_nth= filter= tac=
+read -ra default_opts <<<"${FZF_DEFAULT_OPTS:-}"
+for arg in "${default_opts[@]}" "$@"; do
+  case "$arg" in
+    --filter=*) query=${arg#--filter=} filter=1 ;;
+    --accept-nth=*) nth=${arg#--accept-nth=} ;;
+    --with-nth=*) with_nth=${arg#--with-nth=} ;;
+    --tac) tac=1 ;;
+  esac
+done
+if [ -n "${filter:-}" ]; then
+  awk -F '\t' -v query="$query" -v nth="$nth" -v with_nth="$with_nth" -v tac="$tac" '
+    query == "" || index(with_nth == "" ? $0 : $with_nth, query) { rows[++n] = $nth }
+    END {
+      for (i = 1; i <= n; i++) print rows[tac ? n + 1 - i : i]
+      exit !n
+    }
+  '
+  exit
+fi
 for arg in "$@"; do
   case "$arg" in
     --bind=enter:transform:* | --bind=esc:transform:*)

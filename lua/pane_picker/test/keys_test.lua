@@ -24,6 +24,7 @@ local cases = {
   twice_toggle = { keys = { space = false, tt = "toggle" } },
   rebound_refresh = { keys = { r = false, rr = "refresh" } },
   single_g = { keys = { gg = false, g = "first" } },
+  no_moves = { keys = { j = false, k = false, l = false, h = false, space = false } },
 }
 
 do

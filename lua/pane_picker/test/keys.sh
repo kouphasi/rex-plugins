@@ -38,6 +38,13 @@ assert_equal() {
   [ "$2" = "$3" ] || fail "$1" "$3" "$2"
 }
 
+env_of() {
+  (
+    load_env "$1"
+    printf '%s' "${!2:-}"
+  )
+}
+
 binding_of() {
   local bind
   bind=$(bind_of "$1" "$2")
@@ -118,9 +125,9 @@ assert_press() {
   [ "$actual" = "$expected" ] || fail "$name" "$expected" "$actual"
 }
 
-assert_equal 'Unbind g and G while the filter input is shown' "$(bind_of default /)" 'toggle-track+show-input+unbind(/,G,g,j,k,q,r,space)'
-assert_equal 'Rebind g and G when the filter input is hidden' "$(bind_of default esc)" \
-  'transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %s '\''hide-input+toggle-track+rebind(/,G,g,j,k,q,r,space)'\'' || printf %s "$PANE_PICKER_ESC"'
+assert_equal 'Unbind g, G, l and h while the filter input is shown' "$(bind_of default /)" 'toggle-track+show-input+unbind(/,G,g,h,j,k,l,q,r,space)'
+assert_equal 'Rebind g, G, l and h when the filter input is hidden' "$(bind_of default esc)" \
+  'transform:[ "$FZF_INPUT_STATE" = enabled ] && printf %s '\''hide-input+toggle-track+rebind(/,G,g,h,j,k,l,q,r,space)'\'' || printf %s "$PANE_PICKER_ESC"'
 
 assert_press 'Wait for a second g after the first g' deselect-all default g
 assert_press 'Move to the top on gg' first default g g
@@ -145,3 +152,11 @@ assert_press 'Wait for a second r after the first r' deselect-all rebound_refres
 assert_equal 'Bind g alone when gg is set to false' "$(bind_of single_g g)" first
 assert_equal 'Bind nothing to g when gg is set to false' "$(bind_of no_gg g)" ''
 assert_equal 'Refuse g and gg bound at once' "$(cat "$out/conflict.error")" "pane_picker: keys 'g' and 'gg' both use g"
+assert_equal 'Jump to the next session with l' "$(bind_of default l)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
+assert_equal 'Jump to the previous session with h' "$(bind_of default h)" 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
+assert_equal 'Split the footer into moves and actions' "$(env_of default PANE_PICKER_FOOTER)" \
+  $'Move: j/k | Session: l/h | Toggle: space\nSelect: enter | Filter: / | Refresh: r | Quit: q'
+assert_equal 'Leave refresh out of the footer for old fzf' "$(env_of default PANE_PICKER_BASIC_FOOTER)" \
+  $'Move: j/k | Session: l/h | Toggle: space\nSelect: enter | Filter: / | Quit: q'
+assert_equal 'Drop the moves line when every move key is turned off' "$(env_of no_moves PANE_PICKER_FOOTER)" \
+  'Select: enter | Filter: / | Refresh: r | Quit: q'
