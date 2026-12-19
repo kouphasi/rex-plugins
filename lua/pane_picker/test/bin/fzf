@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 if [ "${1:-}" = --version ]; then
-  echo '0.72.0 (stub)'
+  echo "${FZF_STUB_VERSION:-0.72.0} (stub)"
   exit
 fi
 query= nth=0 with_nth= filter= tac=
@@ -33,5 +33,12 @@ for arg in "$@"; do
         printf '%s %s: %s\n' "$key" "$input" "$(FZF_INPUT_STATE=$input bash -c "${arg#--bind=*:transform:}")"
       done
       ;;
+  esac
+done >>"$FZF_STUB_OUT"
+printf 'help: %s\n' "${PANE_PICKER_HELP:-}" >>"$FZF_STUB_OUT"
+for arg in "$@"; do
+  case "$arg" in
+    --footer=*) printf 'footer: %s\n' "${arg#--footer=}" ;;
+    --no-border | --margin=* | --padding=*) printf 'frame: %s\n' "$arg" ;;
   esac
 done >>"$FZF_STUB_OUT"
