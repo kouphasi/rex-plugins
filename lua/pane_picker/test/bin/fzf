@@ -39,5 +39,6 @@ printf 'help: %s\n' "${PANE_PICKER_HELP:-}" >>"$FZF_STUB_OUT"
 for arg in "$@"; do
   case "$arg" in
     --footer=*) printf 'footer: %s\n' "${arg#--footer=}" ;;
+    --no-border | --margin=* | --padding=*) printf 'frame: %s\n' "$arg" ;;
   esac
 done >>"$FZF_STUB_OUT"

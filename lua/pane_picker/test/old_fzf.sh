@@ -18,7 +18,7 @@ env -u REX_BLOCK -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE PATH="$test_dir/bi
   "$(filter_bind enter accept-non-empty ENTER)" \
   "$(filter_bind esc hide-input+toggle-track ESC)"
 
-expected=$'enter disabled: ignore\nenter enabled: accept-non-empty\nesc disabled: ignore\nesc enabled: hide-input+toggle-track\nhelp: basic\nfooter: fzf 0.72.0 drops reloads from bg-transform (fixed in 0.73.0). Refresh is off.'
+expected=$'enter disabled: ignore\nenter enabled: accept-non-empty\nesc disabled: ignore\nesc enabled: hide-input+toggle-track\nhelp: basic\nfooter: fzf 0.72.0 drops reloads from bg-transform (fixed in 0.73.0). Refresh is off.\nframe: --no-border\nframe: --margin=0\nframe: --padding=0'
 actual=$(cat "$out")
 if [ "$actual" != "$expected" ]; then
   printf 'FAIL: %s\nExpected:\n%s\nActual:\n%s\n' 'Turn off refresh on enter, esc and in the help on fzf 0.72' "$expected" "$actual" >&2
@@ -29,7 +29,7 @@ fi
 env -u REX_BLOCK -u FZF_DEFAULT_OPTS -u FZF_DEFAULT_OPTS_FILE PATH="$test_dir/bin:$PATH" FZF_STUB_OUT="$out" FZF_STUB_VERSION=0.73.0 \
   PANE_PICKER_NOTICE=stale PANE_PICKER_FOOTER=full PANE_PICKER_HELP=full \
   bash "$test_dir/../pane_picker.sh"
-expected=$'help: full\nfooter: full'
+expected=$'help: full\nfooter: full\nframe: --no-border\nframe: --margin=0\nframe: --padding=0'
 actual=$(cat "$out")
 if [ "$actual" != "$expected" ]; then
   printf 'FAIL: %s\nExpected:\n%s\nActual:\n%s\n' 'Ignore a notice inherited from the environment on fzf 0.73' "$expected" "$actual" >&2
