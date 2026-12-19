@@ -45,7 +45,8 @@ local function step(ctx, direction)
   end
   local current = info.block.window_id
 
-  if now - st.at > config.repeat_sec or st.order == nil then
+  if now - st.at > config.repeat_sec or st.order == nil or st.sid ~= sid then
+    st.sid = sid
     st.order = { current }
     st.visited = { [current] = true }
     st.pos = 1

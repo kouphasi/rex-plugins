@@ -24,4 +24,5 @@ You can also bind the `last_tab` and `last_tab_reverse` actions yourself.
 - Each press within `repeat_sec` of the last one goes to the next tab in the order you used them. Tabs you have never used come last, in tab order.
 - After every tab, the cycle returns to the tab where you started and repeats the same order.
 - `last_tab_reverse` goes through the same order backward. As the first press, it goes to the tab you used longest ago.
-- After a pause longer than `repeat_sec`, the next press starts over from the current tab.
+- After a pause longer than `repeat_sec`, or in another session, the next press starts over from the current tab.
+- One press reads at most 200 focus history entries. If they all name tabs already in the cycle, the remaining tabs are added in tab order, even if you used some of them before. This can happen when you switch between a few tabs very often.

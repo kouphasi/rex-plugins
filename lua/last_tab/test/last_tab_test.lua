@@ -65,18 +65,18 @@ local function reset(start)
   clock = clock + 10
 end
 
-local function press(name)
-  actions[name].run({ session_id = "s", block_id = "b" })
+local function press(name, sid)
+  actions[name].run({ session_id = sid or "s", block_id = "b" })
   return selected[#selected]
 end
 
-local function hold(name, ...)
+local function hold(test, name, ...)
   local got = {}
   for _ = 1, select("#", ...) do
     got[#got + 1] = press(name)
     clock = clock + 0.1
   end
-  check(name .. " sequence", table.concat(got, ","), table.concat({ ... }, ","))
+  check(test, table.concat(got, ","), table.concat({ ... }, ","))
 end
 
 check("Bind next_key to last_tab", binds["ctrl+tab"], "last_tab")
@@ -86,7 +86,7 @@ reset("w1")
 check("Go to the last used tab", press("last_tab"), "w2")
 
 reset("w1")
-hold("last_tab", "w2", "w3", "w4", "w1", "w2")
+hold("Cycle by recent use, then unused tabs, and wrap", "last_tab", "w2", "w3", "w4", "w1", "w2")
 
 reset("w1")
 press("last_tab")
@@ -94,12 +94,20 @@ clock = clock + 1
 check("Start over after the repeat interval", press("last_tab"), "w1")
 
 reset("w1")
-hold("last_tab_reverse", "w4", "w3", "w2", "w1")
+hold("Cycle through the same order backward", "last_tab_reverse", "w4", "w3", "w2", "w1")
 
 reset("w1")
 press("last_tab")
 clock = clock + 0.1
 check("Go back the same order in reverse", press("last_tab_reverse"), "w1")
+
+reset("w1")
+press("last_tab")
+clock = clock + 0.1
+current = "x1"
+history = { "x2", "x1", "x3" }
+windows = { "x1", "x2", "x3" }
+check("Start over in another session within the repeat interval", press("last_tab_reverse", "t"), "x3")
 
 reset("w1")
 windows = { "w1" }
