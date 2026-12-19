@@ -172,6 +172,24 @@ history = { "w9", "w2" }
 check("Skip tabs that are no longer open", press("last_tab"), "w2")
 
 reset("w1")
+press("last_tab")
+clock = clock + 0.1
+windows = { "w1", "w2", "w4" }
+check("Skip a tab closed during the cycle", press("last_tab"), "w4")
+
+reset("w1")
+hold("Build the order up to the last tab", "last_tab", "w2", "w3", "w4")
+windows = { "w2", "w3", "w4" }
+check("Drop a tab in the order once it is closed", press("last_tab"), "w2")
+
+reset("w1")
+press("last_tab")
+clock = clock + 0.1
+calls = 0
+check("Go back to a known tab in reverse", press("last_tab_reverse"), "w1")
+check("Read no history to go back to a known tab", calls, 0)
+
+reset("w1")
 windows = { "w1" }
 history = {}
 press("last_tab")

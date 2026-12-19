@@ -45,60 +45,69 @@ local function collect_one(st, sid, current)
   return false
 end
 
-local function current_window(ctx)
-  if ctx.block_id then
-    local info, err = rex.call("session.describe_block", { session_id = ctx.session_id, block_id = ctx.block_id })
-    return info and info.block and info.block.window_id, err
+local function current_window(ctx, view)
+  if not ctx.block_id then
+    return view.active_window_id
   end
-  local view, err = rex.call("session.view", { session_id = ctx.session_id })
-  return view and view.active_window_id, err
+  local info, err = rex.call("session.describe_block", { session_id = ctx.session_id, block_id = ctx.block_id })
+  return info and info.block and info.block.window_id, err
 end
 
 local function start(st, sid, current)
-  local view, err = rex.call("session.view", { session_id = sid })
-  if not view then
-    return nil, err
-  end
   st.session_id = sid
   st.order = { current }
   st.visited = { [current] = true }
   st.pos = 1
   st.cursor = nil
   st.exhausted = false
+end
+
+local function refresh(st, view, current)
   st.windows = {}
-  st.alive = {}
+  st.alive = { [current] = true }
   for _, w in ipairs(view.windows or {}) do
     if w.window_id then
       st.windows[#st.windows + 1] = w.window_id
       st.alive[w.window_id] = true
     end
   end
-  return true
+  local order = {}
+  for i, id in ipairs(st.order) do
+    if st.alive[id] then
+      order[#order + 1] = id
+    end
+    if i == st.pos then
+      st.pos = #order
+    end
+  end
+  st.order = order
 end
 
 local function step(ctx, direction)
   local now = os.clock()
   local st = state
   local sid = ctx.session_id
-  local current, err = current_window(ctx)
+  local view, view_err = rex.call("session.view", { session_id = sid })
+  if not view then
+    return nil, view_err
+  end
+  local current, err = current_window(ctx, view)
   if not current then
     return nil, err
   end
 
   if now - st.at > config.repeat_sec or st.order == nil or st.session_id ~= sid or st.order[st.pos] ~= current then
-    local ok, start_err = start(st, sid, current)
-    if not ok then
-      return nil, start_err
-    end
+    start(st, sid, current)
   end
   st.at = now
   st.budget = history_budget
+  refresh(st, view, current)
 
   if direction > 0 then
     if st.pos == #st.order then
       collect_one(st, sid, current)
     end
-  else
+  elseif st.pos == 1 then
     while collect_one(st, sid, current) do
     end
   end
