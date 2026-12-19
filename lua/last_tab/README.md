@@ -1,0 +1,27 @@
+# last_tab
+
+Go back to the tab you used last. Press again quickly to go further back through the tabs in the order you used them.
+
+## Usage
+
+```lua
+require("rex_pack").setup({
+  { "rin2yh/rex-plugins", main = "last_tab", opts = { next_key = "ctrl+tab", prev_key = "ctrl+shift+tab" } },
+})
+```
+
+`opts`:
+
+- `next_key`: the key that goes to the last used tab (`last_tab` action). If you leave it out, no key is bound.
+- `prev_key`: the key that goes the other way (`last_tab_reverse` action). If you leave it out, no key is bound.
+- `repeat_sec`: presses within this many seconds of the last one continue the cycle. Defaults to `0.5`.
+
+You can also bind the `last_tab` and `last_tab_reverse` actions yourself.
+
+## How it works
+
+- The first press goes to the tab you used last in this session.
+- Each press within `repeat_sec` of the last one goes to the next tab in the order you used them. Tabs you have never used come last, in tab order.
+- After every tab, the cycle returns to the tab where you started and repeats the same order.
+- `last_tab_reverse` goes through the same order backward. As the first press, it goes to the tab you used longest ago.
+- After a pause longer than `repeat_sec`, the next press starts over from the current tab.
