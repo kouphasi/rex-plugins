@@ -2,58 +2,97 @@ local config = {
   repeat_sec = 0.5,
 }
 
+local history_budget = 200
+
 local state = { at = -math.huge }
+
+local function add(st, id)
+  st.visited[id] = true
+  st.order[#st.order + 1] = id
+end
 
 local function collect_one(st, sid, current)
   if st.exhausted then
     return false
   end
-  for _ = 1, 200 do
+  local restarted = false
+  while st.budget > 0 do
+    st.budget = st.budget - 1
     local r = rex.call("focus_history.reverse", {
       session_id = sid,
       not_window_id = current,
       cursor = st.cursor,
     })
-    if not r or not r.reversed then
+    if r and r.reversed and r.window_id then
+      st.cursor = r.cursor
+      if st.alive[r.window_id] and not st.visited[r.window_id] then
+        add(st, r.window_id)
+        return true
+      end
+    elseif st.cursor ~= nil and not restarted then
+      st.cursor = nil
+      restarted = true
+    else
       break
-    end
-    st.cursor = r.cursor
-    if not st.visited[r.window_id] then
-      st.visited[r.window_id] = true
-      st.order[#st.order + 1] = r.window_id
-      return true
     end
   end
   st.exhausted = true
-  local view = rex.call("session.view", { session_id = sid })
-  for _, w in ipairs(view and view.windows or {}) do
-    if not st.visited[w.window_id] then
-      st.visited[w.window_id] = true
-      st.order[#st.order + 1] = w.window_id
+  for _, id in ipairs(st.windows) do
+    if not st.visited[id] then
+      add(st, id)
     end
   end
   return false
+end
+
+local function current_window(ctx)
+  if ctx.block_id then
+    local info, err = rex.call("session.describe_block", { session_id = ctx.session_id, block_id = ctx.block_id })
+    return info and info.block and info.block.window_id, err
+  end
+  local view, err = rex.call("session.view", { session_id = ctx.session_id })
+  return view and view.active_window_id, err
+end
+
+local function start(st, sid, current)
+  local view, err = rex.call("session.view", { session_id = sid })
+  if not view then
+    return nil, err
+  end
+  st.session_id = sid
+  st.order = { current }
+  st.visited = { [current] = true }
+  st.pos = 1
+  st.cursor = nil
+  st.exhausted = false
+  st.windows = {}
+  st.alive = {}
+  for _, w in ipairs(view.windows or {}) do
+    if w.window_id then
+      st.windows[#st.windows + 1] = w.window_id
+      st.alive[w.window_id] = true
+    end
+  end
+  return true
 end
 
 local function step(ctx, direction)
   local now = os.clock()
   local st = state
   local sid = ctx.session_id
-  local info, err = rex.call("session.describe_block", { session_id = sid, block_id = ctx.block_id })
-  if not info then
+  local current, err = current_window(ctx)
+  if not current then
     return nil, err
   end
-  local current = info.block.window_id
 
-  if now - st.at > config.repeat_sec or st.order == nil or st.sid ~= sid then
-    st.sid = sid
-    st.order = { current }
-    st.visited = { [current] = true }
-    st.pos = 1
-    st.cursor = nil
-    st.exhausted = false
+  if now - st.at > config.repeat_sec or st.order == nil or st.session_id ~= sid or st.order[st.pos] ~= current then
+    local ok, start_err = start(st, sid, current)
+    if not ok then
+      return nil, start_err
+    end
   end
   st.at = now
+  st.budget = history_budget
 
   if direction > 0 then
     if st.pos == #st.order then
