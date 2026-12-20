@@ -121,16 +121,16 @@ local function step(ctx, direction)
 end
 
 rex.action({
-  name = "last_tab",
-  title = "Go to Last Used Tab",
+  name = "latest_tab",
+  title = "Go to Latest Tab",
   keywords = "tab recent previous history",
   run = function(ctx)
     return step(ctx, 1)
   end,
 })
 rex.action({
-  name = "last_tab_reverse",
-  title = "Go to Last Used Tab (Reverse)",
+  name = "latest_tab_reverse",
+  title = "Go to Latest Tab (Reverse)",
   keywords = "tab recent previous history",
   run = function(ctx)
     return step(ctx, -1)
@@ -143,10 +143,10 @@ function M.setup(opts)
   opts = opts or {}
   config.repeat_sec = opts.repeat_sec or config.repeat_sec
   if opts.next_key then
-    rex.bind(opts.next_key, "last_tab")
+    rex.bind(opts.next_key, "latest_tab")
   end
   if opts.prev_key then
-    rex.bind(opts.prev_key, "last_tab_reverse")
+    rex.bind(opts.prev_key, "latest_tab_reverse")
   end
 end
 

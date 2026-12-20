@@ -102,52 +102,56 @@ local function hold(test, name, ...)
   check(test, table.concat(got, ","), table.concat({ ... }, ","))
 end
 
-check("Bind next_key to last_tab", binds["ctrl+tab"], "last_tab")
-check("Bind prev_key to last_tab_reverse", binds["ctrl+shift+tab"], "last_tab_reverse")
+check("Bind next_key to latest_tab", binds["ctrl+tab"], "latest_tab")
+check("Bind prev_key to latest_tab_reverse", binds["ctrl+shift+tab"], "latest_tab_reverse")
 
 binds = {}
 plugin.setup({})
 check("Bind nothing without next_key and prev_key", next(binds), nil)
 
 reset("w1")
-check("Go to the last used tab", press("last_tab"), "w2")
+check("Go to the last used tab", press("latest_tab"), "w2")
 check("Select the tab in the current session", selected_sessions[1], "s")
 
 reset("w1")
-hold("Cycle by recent use, then unused tabs, and wrap", "last_tab", "w2", "w3", "w4", "w1", "w2")
+hold("Cycle by recent use, then unused tabs, and wrap", "latest_tab", "w2", "w3", "w4", "w1", "w2")
 
 reset("w1")
 history = { "w2", "w4", "w3" }
-hold("Keep the recent-use order when a tab switch makes the cursor stale", "last_tab", "w2", "w4", "w3", "w1")
+hold("Keep the recent-use order when a tab switch makes the cursor stale", "latest_tab", "w2", "w4", "w3", "w1")
 
 reset("w1")
-press("last_tab")
+press("latest_tab")
 clock = clock + 1
-check("Start over after the repeat interval", press("last_tab"), "w1")
+check("Start over after the repeat interval", press("latest_tab"), "w1")
 
 reset("w1")
-hold("Cycle through the same order backward and wrap", "last_tab_reverse", "w4", "w3", "w2", "w1", "w4")
+hold("Cycle through the same order backward and wrap", "latest_tab_reverse", "w4", "w3", "w2", "w1", "w4")
 
 reset("w1")
-press("last_tab")
+press("latest_tab")
 clock = clock + 0.1
-check("Go back the same order in reverse", press("last_tab_reverse"), "w1")
+check("Go back the same order in reverse", press("latest_tab_reverse"), "w1")
 
 reset("w1")
-press("last_tab")
+press("latest_tab")
 clock = clock + 0.1
 current = "x1"
 history = { "x2", "x1", "x3" }
 windows = { "x1", "x2", "x3" }
-check("Start over in another session within the repeat interval", press("last_tab_reverse", { session_id = "t" }), "x3")
+check(
+  "Start over in another session within the repeat interval",
+  press("latest_tab_reverse", { session_id = "t" }),
+  "x3"
+)
 check("Select the tab in the other session", selected_sessions[#selected_sessions], "t")
 
 reset("w1")
-press("last_tab")
+press("latest_tab")
 clock = clock + 0.1
 table.insert(history, 1, current)
 current = "w3"
-check("Start over when the tab was switched by hand within the repeat interval", press("last_tab"), "w2")
+check("Start over when the tab was switched by hand within the repeat interval", press("latest_tab"), "w2")
 
 reset("w1")
 history = { "w2" }
@@ -156,7 +160,7 @@ for _ = 1, 250 do
   history[#history + 1] = "w2"
 end
 history[#history + 1] = "w4"
-hold("Add the rest in tab order when the history budget runs out", "last_tab", "w2", "w3", "w4")
+hold("Add the rest in tab order when the history budget runs out", "latest_tab", "w2", "w3", "w4")
 
 reset("w1")
 history = {}
@@ -164,48 +168,48 @@ for _ = 1, 250 do
   history[#history + 1] = "w2"
   history[#history + 1] = "w3"
 end
-press("last_tab_reverse")
+press("latest_tab_reverse")
 check("Share one history budget across a reverse press", calls <= 200, true)
 
 reset("w1")
 history = { "w9", "w2" }
-check("Skip tabs that are no longer open", press("last_tab"), "w2")
+check("Skip tabs that are no longer open", press("latest_tab"), "w2")
 
 reset("w1")
-press("last_tab")
+press("latest_tab")
 clock = clock + 0.1
 windows = { "w1", "w2", "w4" }
-check("Skip a tab closed during the cycle", press("last_tab"), "w4")
+check("Skip a tab closed during the cycle", press("latest_tab"), "w4")
 
 reset("w1")
-hold("Build the order up to the last tab", "last_tab", "w2", "w3", "w4")
+hold("Build the order up to the last tab", "latest_tab", "w2", "w3", "w4")
 windows = { "w2", "w3", "w4" }
-check("Drop a tab in the order once it is closed", press("last_tab"), "w2")
+check("Drop a tab in the order once it is closed", press("latest_tab"), "w2")
 
 reset("w1")
-press("last_tab")
+press("latest_tab")
 clock = clock + 0.1
 calls = 0
-check("Go back to a known tab in reverse", press("last_tab_reverse"), "w1")
+check("Go back to a known tab in reverse", press("latest_tab_reverse"), "w1")
 check("Read no history to go back to a known tab", calls, 0)
 
 reset("w1")
 windows = { "w1" }
 history = {}
-press("last_tab")
+press("latest_tab")
 check("Do nothing with only one tab", #selected, 0)
 
 reset("w1")
-check("Use the active tab when no block is given", press("last_tab", { block_id = false }), "w2")
+check("Use the active tab when no block is given", press("latest_tab", { block_id = false }), "w2")
 
 reset("w1")
 describe_error = "no such block"
-local result, err = actions.last_tab.run({ session_id = "s", block_id = "b" })
+local result, err = actions.latest_tab.run({ session_id = "s", block_id = "b" })
 check("Return the error when the block is unknown", tostring(result) .. ":" .. tostring(err), "nil:no such block")
 describe_error = nil
 
 plugin.setup({ repeat_sec = 2 })
 reset("w1")
-press("last_tab")
+press("latest_tab")
 clock = clock + 1
-check("Keep cycling within a longer repeat_sec", press("last_tab"), "w3")
+check("Keep cycling within a longer repeat_sec", press("latest_tab"), "w3")

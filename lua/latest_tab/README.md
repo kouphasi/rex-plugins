@@ -1,4 +1,4 @@
-# last_tab
+# latest_tab
 
 Go back to the tab you used last. Press again quickly to go further back through the tabs in the order you used them.
 
@@ -6,17 +6,17 @@ Go back to the tab you used last. Press again quickly to go further back through
 
 ```lua
 require("rex_pack").setup({
-  { "rin2yh/rex-plugins", main = "last_tab", opts = { next_key = "ctrl+tab", prev_key = "ctrl+shift+tab" } },
+  { "rin2yh/rex-plugins", main = "latest_tab", opts = { next_key = "ctrl+tab", prev_key = "ctrl+shift+tab" } },
 })
 ```
 
 `opts`:
 
-- `next_key`: the key that goes to the last used tab (`last_tab` action). If you leave it out, no key is bound.
-- `prev_key`: the key that goes the other way (`last_tab_reverse` action). If you leave it out, no key is bound.
+- `next_key`: the key that goes to the last used tab (`latest_tab` action). If you leave it out, no key is bound.
+- `prev_key`: the key that goes the other way (`latest_tab_reverse` action). If you leave it out, no key is bound.
 - `repeat_sec`: presses within this many seconds of the last one continue the cycle. Defaults to `0.5`.
 
-You can also bind the `last_tab` and `last_tab_reverse` actions yourself.
+You can also bind the `latest_tab` and `latest_tab_reverse` actions yourself.
 
 ## How it works
 
@@ -24,6 +24,6 @@ You can also bind the `last_tab` and `last_tab_reverse` actions yourself.
 - Each press within `repeat_sec` of the last one goes to the next tab in the order you used them. Tabs you have never used come last, in tab order.
 - After every tab, the cycle returns to the tab where you started and repeats the same order.
 - Tabs closed during a cycle are skipped.
-- `last_tab_reverse` goes through the same order backward. As the first press, it goes to the last tab in that order: the last tab never used, in tab order, or the tab used longest ago if you have used every tab.
+- `latest_tab_reverse` goes through the same order backward. As the first press, it goes to the last tab in that order: the last tab never used, in tab order, or the tab used longest ago if you have used every tab.
 - After a pause longer than `repeat_sec`, in another session, or after you switch tabs another way, the next press starts over from the current tab.
 - One press reads at most 200 focus history entries, including a reverse press that reads the whole history. If they all name tabs already in the cycle, the remaining tabs are added in tab order, even if you used some of them before. This can happen when you switch between a few tabs very often.

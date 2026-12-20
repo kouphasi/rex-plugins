@@ -12,7 +12,7 @@ Calling `focus_history.reverse` by hand showed that a cursor stops working once 
 
 ## Decision
 
-`last_tab` builds an order of tabs that starts with the current tab and adds tabs as the history first lists them. Presses within `repeat_sec` (0.5 seconds by default) move one step along this order and wrap to the start after the last tab. A press builds the order again from the current tab when any of these holds:
+`latest_tab` builds an order of tabs that starts with the current tab and adds tabs as the history first lists them. Presses within `repeat_sec` (0.5 seconds by default) move one step along this order and wrap to the start after the last tab. A press builds the order again from the current tab when any of these holds:
 
 - the last press was longer than `repeat_sec` ago,
 - the last press was in another session, because each session has its own tabs and history,
