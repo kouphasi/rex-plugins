@@ -90,16 +90,23 @@ shown() {
 
 drop_pane() {
   local list="$REX_PANE_PICKER_STATE/list"
-  awk -F '\t' -v id="$1" '
+  awk -F '\t' -v OFS='\t' -v id="$1" '
     $1 == "pane" && $3 == id { next }
-    { rows[++n] = $0; kind[n] = $1; session[n] = $2; window[n] = $4 }
-    $1 == "pane" { live[$2]; live[$4] }
-    END {
-      for (i = 1; i <= n; i++) {
-        if (kind[i] == "session" ? session[i] in live : window[i] in live) print rows[i]
+    NR == FNR {
+      if ($1 == "pane") {
+        if (!($2 in first_window)) first_window[$2] = $4
+        if (!($4 in first_pane)) first_pane[$4] = $3
       }
+      next
     }
-  ' "$list" >"$list.tmp" && mv "$list.tmp" "$list"
+    $1 == "session" && !($2 in first_window) { next }
+    $1 == "tab" && !($4 in first_pane) { next }
+    $1 != "pane" && $3 == id {
+      if (!($4 in first_pane)) $4 = first_window[$2]
+      $3 = first_pane[$4]
+    }
+    { print }
+  ' "$list" "$list" >"$list.tmp" && mv "$list.tmp" "$list"
 }
 
 case "${1:-}" in

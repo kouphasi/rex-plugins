@@ -52,6 +52,10 @@ rows() {
   cut -f6 "$REX_PANE_PICKER_STATE/list" | paste -sd ' ' -
 }
 
+targets() {
+  awk -F '\t' '$1 != "pane" { printf "%s%s:%s/%s", sep, $6, $3, $4; sep = " " }' "$REX_PANE_PICKER_STATE/list"
+}
+
 reset_list
 assert_equal 'Start the refresh before the reload, because fzf drops actions after a tracked reload' "$(close_row pane s1 p1)" "refresh+$reload"
 assert_equal 'Close the pane in its own session' "$(cat "$REX_STUB_CALLS")" 'block close -s s1 p1'
@@ -67,6 +71,18 @@ reset_list
 close_row pane s1 p1 >/dev/null
 close_row pane s1 p2 >/dev/null
 assert_equal 'Keep the session when its first tab is gone but another remains' "$(rows)" 's1 w2 p3 s2 w3 p4'
+
+reset_list
+before=$(cut -f5- "$REX_PANE_PICKER_STATE/list" | sed 3d)
+close_row pane s1 p1 >/dev/null
+assert_equal 'Point the headers at a remaining pane when theirs is closed' "$(targets)" 's1:p2/w1 w1:p2/w1 w2:p3/w2 s2:p4/w3 w3:p4/w3'
+assert_equal 'Keep the text of the remaining rows' "$(cut -f5- "$REX_PANE_PICKER_STATE/list")" "$before"
+close_row pane s1 p2 >/dev/null
+assert_equal 'Point the session at its next tab when its first tab is gone' "$(targets)" 's1:p3/w2 w2:p3/w2 s2:p4/w3 w3:p4/w3'
+
+reset_list
+close_row pane s1 p2 >/dev/null
+assert_equal 'Keep the header targets when another pane is closed' "$(targets)" 's1:p1/w1 w1:p1/w1 w2:p3/w2 s2:p4/w3 w3:p4/w3'
 
 reset_list
 assert_equal 'Still reload when there is no refresh action' "$(PANE_PICKER_REFRESH_ACTION='' close_row pane s1 p1)" "ignore+$reload"
