@@ -15,6 +15,7 @@ local config = {
     space = "toggle",
     R = "open_all",
     M = "close_all",
+    d = "close",
     enter = "select",
     ["/"] = "filter",
     q = "quit",
@@ -26,13 +27,14 @@ local config = {
 local TOGGLE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" toggle {1} {5}'
 local OPEN_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" open_all'
 local CLOSE_ALL_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" close_all {1} {2}'
+local CLOSE_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" close {1} {2} {3}'
 local REFRESH_ACTION =
-  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" bg'
+  'bg-cancel+transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" refreshing)+bg-transform(bash "$REX_PANE_PICKER_DIR/refresh.sh" bg)'
 local NEXT_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump next'
 local PREV_SESSION_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" jump prev'
 local FOOTER_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" footer'
 local HELP_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh" help'
-local OLD_FZF_LOAD_ACTION = 'transform:bash "$REX_PANE_PICKER_DIR/refresh.sh"'
+local OLD_FZF_LOAD_ACTION = 'transform(bash "$REX_PANE_PICKER_DIR/refresh.sh")'
 local PENDING_ACTION = "deselect-all"
 
 local PENDING_FILE = '"$REX_PANE_PICKER_STATE/pending"'
@@ -97,6 +99,7 @@ local function picker_command()
     toggle = TOGGLE_ACTION,
     open_all = OPEN_ALL_ACTION,
     close_all = CLOSE_ALL_ACTION,
+    close = CLOSE_ACTION,
     filter = "toggle-track+show-input" .. (#filter_keys > 0 and "+unbind(" .. filter_bindings .. ")" or ""),
     quit = "abort",
     refresh = REFRESH_ACTION,
@@ -168,7 +171,7 @@ local function picker_command()
   end
   local drawer, basic_drawer = hint_lines({
     { { "Move", "down", "up" }, { "Top/Bottom", "first", "last" }, { "Toggle", "toggle" } },
-    { { "Open/Close all", "open_all", "close_all" }, { "Refresh", "refresh" } },
+    { { "Open/Close all", "open_all", "close_all" }, { "Close pane", "close" }, { "Refresh", "refresh" } },
   })
   local main_row = {
     { "Select", "select" },
@@ -193,6 +196,7 @@ local function picker_command()
   env.PANE_PICKER_REFRESH_BINDS = table.concat(refresh_binds, "\n")
   env.PANE_PICKER_OLD_FZF_BINDS = "--bind=start:" .. OLD_FZF_LOAD_ACTION
   env.PANE_PICKER_REFRESH_ACTION = REFRESH_ACTION
+  env.PANE_PICKER_BASIC_REFRESH_ACTION = OLD_FZF_LOAD_ACTION
   return command, env
 end
 

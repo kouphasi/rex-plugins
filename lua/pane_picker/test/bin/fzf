@@ -35,6 +35,7 @@ for arg in "$@"; do
       ;;
   esac
 done >>"$FZF_STUB_OUT"
+printf 'refresh: %s\n' "${PANE_PICKER_REFRESH_ACTION:-}" >>"$FZF_STUB_OUT"
 printf 'help: %s\n' "${PANE_PICKER_HELP:-}" >>"$FZF_STUB_OUT"
 for arg in "$@"; do
   case "$arg" in

@@ -13,11 +13,12 @@ if [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] && ((major == 0 && minor <
       export "$var=ignore"
     fi
   done
+  PANE_PICKER_REFRESH_ACTION=${PANE_PICKER_BASIC_REFRESH_ACTION:-}
   PANE_PICKER_NOTICE="fzf $fzf_version drops reloads from bg-transform (fixed in 0.73.0). Refresh is off."
   PANE_PICKER_FOOTER=${PANE_PICKER_BASIC_FOOTER:-}
   PANE_PICKER_HELP=${PANE_PICKER_BASIC_HELP:-}
 fi
-export PANE_PICKER_NOTICE PANE_PICKER_FOOTER PANE_PICKER_HELP
+export PANE_PICKER_NOTICE PANE_PICKER_FOOTER PANE_PICKER_HELP PANE_PICKER_REFRESH_ACTION
 initial_footer=${PANE_PICKER_FOOTER:-}
 if [ -n "$PANE_PICKER_NOTICE" ]; then
   initial_footer=$PANE_PICKER_NOTICE${initial_footer:+$'\n'"$initial_footer"}

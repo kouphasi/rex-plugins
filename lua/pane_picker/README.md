@@ -30,10 +30,11 @@ Default `keys`:
 | `l` / `h` | `next_session` / `prev_session` | Jump to the next session / back to the start of this or the previous session |
 | `space` | `toggle` | Fold or unfold a session or tab |
 | `R` / `M` | `open_all` / `close_all` | Unfold / fold every session and tab |
+| `d` | `close` | Close the selected pane and end the program running in it. Does nothing on a session or tab row |
 | `enter` | `select` | Jump to the selected pane |
 | `/` | `filter` | Show the filter input |
 | `r` | `refresh` | Reload the pane list |
-| `q` | `quit` | Close |
+| `q` | `quit` | Close the picker |
 | `?` | `help` | Open or close a drawer at the bottom that lists the keys not in the footer |
 
 For example, to close with `esc` and move with `ctrl-n` / `ctrl-p`:
@@ -43,6 +44,8 @@ opts = { keys = { esc = "quit", ["ctrl-n"] = "down", ["ctrl-p"] = "up" } }
 ```
 
 In the filter input, type to filter. `enter` jumps and `esc` hides the input. Other keys in `keys` do nothing there, except printable keys like `j`, `g`, `G`, `q`, and `?`, which are typed.
+
+`d` closes the pane without asking, even when a program or an AI agent is running in it, and it cannot be undone. The picker stays open, so you can close several panes in a row. To turn it off, set `keys = { d = false }`.
 
 The list loads when the picker opens. Press `r` to reload it.
 
