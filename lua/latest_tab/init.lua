@@ -4,45 +4,97 @@ local config = {
 
 local history_budget = 200
 
-local state = { at = -math.huge }
+local states = {}
 
 local function add(st, id)
   st.visited[id] = true
   st.order[#st.order + 1] = id
 end
 
-local function collect_one(st, sid, current)
-  if st.exhausted then
-    return false
+local function restore(sid, windows)
+  local first_error
+  local function apply(method, params)
+    params.session_id = sid
+    local result, err = rex.call(method, params)
+    if not result then
+      first_error = first_error or err
+    end
   end
-  local restarted = false
-  while st.budget > 0 do
-    st.budget = st.budget - 1
-    local r = rex.call("focus_history.reverse", {
-      session_id = sid,
+
+  for i = #windows, 1, -1 do
+    local w = windows[i]
+    if w.tiled_zoomed_block_id and w.tiled_zoomed_block_id ~= w.focused_block_id then
+      apply("session.zoom_block", { block_id = w.tiled_zoomed_block_id, zoom = true })
+    end
+    if w.zoomed_block_id then
+      apply("session.zoom_block", { block_id = w.zoomed_block_id, zoom = true })
+    elseif w.focused_block_id then
+      apply("session.focus_block", { block_id = w.focused_block_id })
+    end
+    for _, layer in ipairs(w.layers or {}) do
+      if layer.state == "minimized" then
+        apply("session.set_layer_state", { layer_id = layer.layer_id, state = "minimized" })
+      end
+      if layer.kind == "floating" and #w.layers > 2 then
+        apply("session.raise_layer", { layer_id = layer.layer_id })
+      end
+    end
+  end
+  return first_error
+end
+
+local function read_history(st, current, forward, alive, touched)
+  local seen = {}
+  for i = 1, history_budget do
+    local r, err = rex.call("focus_history.reverse", {
+      session_id = st.session_id,
       not_window_id = current,
       cursor = st.cursor,
     })
-    if r and r.reversed and r.window_id then
-      st.cursor = r.cursor
-      if st.alive[r.window_id] and not st.visited[r.window_id] then
-        add(st, r.window_id)
-        return true
-      end
-    elseif st.cursor ~= nil and not restarted then
-      st.cursor = nil
-      restarted = true
-    else
-      break
+    if not r then
+      return nil, err
     end
-  end
-  st.exhausted = true
-  for _, id in ipairs(st.windows) do
-    if not st.visited[id] then
-      add(st, id)
+    if r.reversed == false then
+      if i ~= 1 or st.cursor == nil then
+        break
+      end
+      st.cursor = nil
+    else
+      st.cursor = r.cursor
+      local id = r.window_id
+      if alive[id] and not seen[id] then
+        seen[id] = true
+        touched[#touched + 1] = alive[id]
+        if not st.visited[id] then
+          add(st, id)
+          if forward then
+            return true
+          end
+        end
+      end
     end
   end
   return false
+end
+
+local function collect(st, current, forward, alive, windows)
+  local touched = { alive[current] }
+  local found, err = read_history(st, current, forward, alive, touched)
+  if #touched > 1 then
+    local restore_error = restore(st.session_id, touched)
+    err = err or restore_error
+  end
+  if err then
+    return err
+  end
+  if not found then
+    st.exhausted = true
+    for _, w in ipairs(windows) do
+      if w.window_id and not st.visited[w.window_id] then
+        add(st, w.window_id)
+      end
+    end
+  end
 end
 
 local function current_window(ctx, view)
@@ -58,22 +110,21 @@ local function start(st, sid, current)
   st.order = { current }
   st.visited = { [current] = true }
   st.pos = 1
+  st.from = nil
   st.cursor = nil
   st.exhausted = false
 end
 
-local function refresh(st, view, current)
-  st.windows = {}
-  st.alive = { [current] = true }
-  for _, w in ipairs(view.windows or {}) do
+local function refresh(st, windows)
+  local alive = {}
+  for _, w in ipairs(windows) do
     if w.window_id then
-      st.windows[#st.windows + 1] = w.window_id
-      st.alive[w.window_id] = true
+      alive[w.window_id] = w
     end
   end
   local order = {}
   for i, id in ipairs(st.order) do
-    if st.alive[id] then
+    if alive[id] then
       order[#order + 1] = id
     end
     if i == st.pos then
@@ -81,11 +132,18 @@ local function refresh(st, view, current)
     end
   end
   st.order = order
+  return alive
 end
 
 local function step(ctx, direction)
   local now = os.clock()
-  local st = state
+  local client = ctx.client_id or ctx.session_id
+  for id, cycle in pairs(states) do
+    if now - cycle.at > config.repeat_sec then
+      states[id] = nil
+    end
+  end
+  local st = states[client] or {}
   local sid = ctx.session_id
   local view, view_err = rex.call("session.view", { session_id = sid })
   if not view then
@@ -96,28 +154,36 @@ local function step(ctx, direction)
     return nil, err
   end
 
-  if now - st.at > config.repeat_sec or st.order == nil or st.session_id ~= sid or st.order[st.pos] ~= current then
+  local target = st.order and st.order[st.pos]
+  if st.session_id ~= sid or (current ~= target and current ~= st.from) then
     start(st, sid, current)
   end
-  st.at = now
-  st.budget = history_budget
-  refresh(st, view, current)
-
-  if direction > 0 then
-    if st.pos == #st.order then
-      collect_one(st, sid, current)
-    end
-  elseif st.pos == 1 then
-    while collect_one(st, sid, current) do
+  local windows = view.windows or {}
+  local alive = refresh(st, windows)
+  if not alive[current] then
+    states[client] = nil
+    return nil, "Current tab is no longer open"
+  end
+  if current == st.from and not alive[target] then
+    start(st, sid, current)
+  end
+  local forward = direction > 0
+  if not st.exhausted and st.pos == (forward and #st.order or 1) then
+    local collect_error = collect(st, current, forward, alive, windows)
+    if collect_error then
+      states[client] = nil
+      return nil, collect_error
     end
   end
 
   local n = #st.order
-  if n < 2 then
-    return
+  if n >= 2 then
+    st.from = st.order[st.pos]
+    st.pos = (st.pos - 1 + direction) % n + 1
+    rex.client.queue("session.select", { session_id = sid, window_id = st.order[st.pos] })
   end
-  st.pos = (st.pos - 1 + direction) % n + 1
-  rex.client.queue("session.select", { session_id = sid, window_id = st.order[st.pos] })
+  st.at = os.clock()
+  states[client] = st
 end
 
 rex.action({

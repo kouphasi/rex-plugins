@@ -4,11 +4,16 @@ local selected = {}
 local selected_sessions = {}
 local clock = 0
 local current
+local delayed
 local history
 local windows
 local generation = 0
 local calls = 0
 local describe_error
+local fail_at
+local latency = 0
+local saved
+local restored
 
 rawset(rex, "action", function(spec)
   actions[spec.name] = spec
@@ -21,13 +26,33 @@ rawset(rex, "client", {
     assert(method == "session.select", "unexpected client call " .. method)
     selected[#selected + 1] = params.window_id
     selected_sessions[#selected_sessions + 1] = params.session_id
+    local target = params.window_id
+    if delayed then
+      target = selected[#selected - 1]
+      if not target then
+        return
+      end
+    end
     table.insert(history, 1, current)
     generation = generation + 1
-    current = params.window_id
+    current = target
   end,
 })
 rawset(rex, "call", function(method, params)
-  if method == "session.describe_block" then
+  clock = clock + latency
+  if method == "session.focus_block" or method == "session.zoom_block" then
+    restored[#restored + 1] = method .. ":" .. params.block_id
+    if method == "session.zoom_block" then
+      assert(params.zoom)
+    end
+    return {}
+  elseif method == "session.set_layer_state" then
+    restored[#restored + 1] = params.layer_id .. ":" .. params.state
+    return {}
+  elseif method == "session.raise_layer" then
+    restored[#restored + 1] = "raise:" .. params.layer_id
+    return {}
+  elseif method == "session.describe_block" then
     if describe_error then
       return nil, describe_error
     end
@@ -37,6 +62,9 @@ rawset(rex, "call", function(method, params)
     return { block = { window_id = current } }
   elseif method == "focus_history.reverse" then
     calls = calls + 1
+    if calls == fail_at then
+      return nil, "history unavailable"
+    end
     local i = 1
     if params.cursor then
       if math.floor(params.cursor / 10000) ~= generation then
@@ -54,7 +82,7 @@ rawset(rex, "call", function(method, params)
   elseif method == "session.view" then
     local list = {}
     for _, id in ipairs(windows) do
-      list[#list + 1] = { window_id = id }
+      list[#list + 1] = saved[id] or { window_id = id, focused_block_id = id .. "-pane" }
     end
     return { windows = list, active_window_id = current }
   end
@@ -74,6 +102,11 @@ local function check(name, actual, expected)
 end
 
 local function reset(start)
+  saved = {}
+  restored = {}
+  fail_at = nil
+  latency = 0
+  delayed = false
   current = start
   history = { "w2", "w1", "w3", "w2" }
   windows = { "w1", "w2", "w3", "w4" }
@@ -89,7 +122,7 @@ local function press(name, ctx)
   if block_id == nil then
     block_id = "b"
   end
-  actions[name].run({ session_id = ctx.session_id or "s", block_id = block_id or nil })
+  actions[name].run({ client_id = ctx.client_id, session_id = ctx.session_id or "s", block_id = block_id or nil })
   return selected[#selected]
 end
 
@@ -207,6 +240,76 @@ describe_error = "no such block"
 local result, err = actions.latest_tab.run({ session_id = "s", block_id = "b" })
 check("Return the error when the block is unknown", tostring(result) .. ":" .. tostring(err), "nil:no such block")
 describe_error = nil
+
+reset("w1")
+history = { "w2", "w3", "w2" }
+saved.w2 = {
+  window_id = "w2",
+  focused_block_id = "floating",
+  zoomed_block_id = "floating",
+  tiled_zoomed_block_id = "tiled",
+  layers = {
+    { kind = "tiled" },
+    { kind = "floating", layer_id = "hidden", state = "minimized" },
+    { kind = "floating", layer_id = "visible" },
+  },
+}
+press("latest_tab_reverse")
+check("Read history only once when the cursor reaches the end", calls, 4)
+check(
+  "Restore each tab once from oldest to newest and finish on the original pane",
+  table.concat(restored, ","),
+  table.concat({
+    "session.focus_block:w3-pane",
+    "session.zoom_block:tiled",
+    "session.zoom_block:floating",
+    "hidden:minimized",
+    "raise:hidden",
+    "raise:visible",
+    "session.focus_block:w1-pane",
+  }, ",")
+)
+
+reset("w1")
+fail_at = 2
+local _, history_error = actions.latest_tab_reverse.run({ session_id = "s" })
+check("Return a history error instead of falling back to tab order", history_error, "history unavailable")
+check("Do not select a tab after a failed read", #selected, 0)
+check("Restore focus after a partial read", restored[#restored], "session.focus_block:w1-pane")
+check("Start a fresh cycle after a failed read", press("latest_tab"), "w2")
+
+reset("w1")
+latency = 0.18
+hold("Exclude API latency from the repeat interval", "latest_tab", "w2", "w3", "w4", "w1")
+
+reset("w1")
+press("latest_tab", { client_id = "a" })
+press("latest_tab", { client_id = "b", session_id = "other" })
+current = "w2"
+check("Keep independent cycles for different clients", press("latest_tab", { client_id = "a" }), "w3")
+
+reset("A")
+windows = { "A", "B", "C", "D", "E" }
+history = { "B", "C", "D", "E" }
+delayed = true
+hold("Cycle forward with a one-press selection delay", "latest_tab", "B", "C", "D", "E", "A")
+
+reset("w1")
+delayed = true
+hold("Cycle backward with a one-press selection delay", "latest_tab_reverse", "w4", "w3", "w2", "w1")
+
+reset("w1")
+press("latest_tab")
+table.insert(history, 1, current)
+current = "w1"
+check("Keep cycling after a quick manual return to the previous tab", press("latest_tab"), "w3")
+
+reset("w1")
+delayed = true
+press("latest_tab")
+windows = { "w1", "w3", "w4" }
+history = { "w3", "w4" }
+check("Restart if the pending destination closes", press("latest_tab"), "w3")
 
 plugin.setup({ repeat_sec = 2 })
 reset("w1")
