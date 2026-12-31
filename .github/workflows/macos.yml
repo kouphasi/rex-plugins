@@ -1,0 +1,21 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-macos:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rex
+        run: brew install --cask rex-app
+      - name: Run plugin tests
+        run: ./scripts/run-tests.sh

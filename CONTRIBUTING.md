@@ -22,11 +22,13 @@ The pre-commit hook runs:
 
 Run it by hand with `.githooks/pre-commit`. The `commit-msg` hook runs Cocogitto.
 
-For pull requests, GitHub Actions runs two jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on macOS 15.
+For pull requests, GitHub Actions runs two jobs. The `lint` job checks source files and PR commit messages on Ubuntu 26.04. The `test` job runs the plugin tests with Rex on Ubuntu 26.04.
+
+The same tests run on macOS 15 after each push to `main`. They stay out of pull requests because macOS runners are often unavailable, which blocked merges. Check that run for problems that only appear on macOS, such as syntax that its Bash 3.2 does not support.
 
 ## Tests
 
-Tests run on Rex's Lua through `rex do`. Rex requires macOS 15 or later. Install it with `brew install --cask rex-app`.
+Tests run on Rex's Lua through `rex do`. On macOS 15 or later, install Rex with `brew install --cask rex-app`. On Linux, follow [Installing on Linux](https://www.superlogical.com/rex/docs/linux/installation).
 
 ```sh
 ./lua/rex_pack/test/run.sh
