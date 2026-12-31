@@ -9,6 +9,7 @@ local history
 local windows
 local generation = 0
 local calls = 0
+local restore_failure
 local describe_error
 local fail_at
 local latency = 0
@@ -42,6 +43,9 @@ rawset(rex, "call", function(method, params)
   clock = clock + latency
   if method == "session.focus_block" or method == "session.zoom_block" then
     restored[#restored + 1] = method .. ":" .. params.block_id
+    if params.block_id == restore_failure then
+      return nil, "focus unavailable"
+    end
     if method == "session.zoom_block" then
       assert(params.zoom)
     end
@@ -104,6 +108,7 @@ end
 local function reset(start)
   saved = {}
   restored = {}
+  restore_failure = nil
   fail_at = nil
   latency = 0
   delayed = false
@@ -237,8 +242,9 @@ check("Use the active tab when no block is given", press("latest_tab", { block_i
 
 reset("w1")
 describe_error = "no such block"
-local result, err = actions.latest_tab.run({ session_id = "s", block_id = "b" })
-check("Return the error when the block is unknown", tostring(result) .. ":" .. tostring(err), "nil:no such block")
+local ok, err = pcall(press, "latest_tab")
+check("Fail the action when the block is unknown", ok, false)
+check("Raise the original block error", err, "no such block")
 describe_error = nil
 
 reset("w1")
@@ -272,11 +278,20 @@ check(
 
 reset("w1")
 fail_at = 2
-local _, history_error = actions.latest_tab_reverse.run({ session_id = "s" })
-check("Return a history error instead of falling back to tab order", history_error, "history unavailable")
+local read_ok, history_error = pcall(press, "latest_tab_reverse")
+check("Fail the reverse action on a history error", read_ok, false)
+check("Raise the original history error", history_error, "history unavailable")
 check("Do not select a tab after a failed read", #selected, 0)
 check("Restore focus after a partial read", restored[#restored], "session.focus_block:w1-pane")
 check("Start a fresh cycle after a failed read", press("latest_tab"), "w2")
+
+reset("w1")
+restore_failure = "w2-pane"
+local restore_ok, restore_error = pcall(press, "latest_tab")
+check("Fail the forward action when restoration fails", restore_ok, false)
+check("Raise the original restore error", restore_error, "focus unavailable")
+check("Finish restoring the starting pane before raising", restored[#restored], "session.focus_block:w1-pane")
+check("Do not select a tab after a failed restore", #selected, 0)
 
 reset("w1")
 latency = 0.18

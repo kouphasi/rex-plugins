@@ -186,12 +186,19 @@ local function step(ctx, direction)
   states[client] = st
 end
 
+local function run(ctx, direction)
+  local _, err = step(ctx, direction)
+  if err then
+    error(err, 0)
+  end
+end
+
 rex.action({
   name = "latest_tab",
   title = "Go to Latest Tab",
   keywords = "tab recent previous history",
   run = function(ctx)
-    return step(ctx, 1)
+    run(ctx, 1)
   end,
 })
 rex.action({
@@ -199,7 +206,7 @@ rex.action({
   title = "Go to Latest Tab (Reverse)",
   keywords = "tab recent previous history",
   run = function(ctx)
-    return step(ctx, -1)
+    run(ctx, -1)
   end,
 })
 

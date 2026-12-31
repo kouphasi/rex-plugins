@@ -16,6 +16,8 @@ Retry only when the first call rejects a cursor from the previous press. A curso
 
 Keep one cycle per client, using the session ID when there is no client ID. Discard expired cycles on the next press. Measure the interval from completion of the last action so time spent reading and restoring focus does not shorten the interval.
 
+Both actions raise the error after `step` finishes cleanup. Rex treats a nil action result as no output, so returning an error as a second value can hide a failed press.
+
 ## Consequences
 
 Restoration costs additional calls per distinct window and layer. It cannot prevent transient focus changes or reproduce the exact pane history. If a pane disappears during restoration, continue restoring the others and report the error without selecting another tab.
