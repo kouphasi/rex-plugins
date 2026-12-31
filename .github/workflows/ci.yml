@@ -28,18 +28,16 @@ jobs:
         run: mise exec -- cog check --ignore-merge-commits --ignore-fixup-commits "$BASE_SHA..$HEAD_SHA"
 
   test:
-    runs-on: macos-15
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Install Rex
-        run: brew install --cask rex-app
-      - name: Run plugin tests
         run: |
-          for test_script in lua/*/test/run.sh; do
-            if [ -x "$test_script" ]; then
-              "$test_script"
-            fi
-          done
+          curl -fsSL https://pkgs.superlogical.com/rex/install.sh -o "$RUNNER_TEMP/install-rex.sh"
+          sh "$RUNNER_TEMP/install-rex.sh"
+          rex version
+      - name: Run plugin tests
+        run: ./scripts/run-tests.sh

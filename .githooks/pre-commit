@@ -9,9 +9,5 @@ mise exec -- lua-language-server --check . --checklevel=Warning --logpath "$(mkt
   while IFS= read -r name; do
     unset "$name"
   done < <(git rev-parse --local-env-vars)
-  for t in lua/*/test/run.sh; do
-    if [ -x "$t" ]; then
-      "$t"
-    fi
-  done
+  ./scripts/run-tests.sh
 )

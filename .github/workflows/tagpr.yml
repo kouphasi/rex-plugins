@@ -12,6 +12,7 @@ on:
       - '.github/pull_request_template.md'
       - '.github/workflows/ci.yml'
       - '.github/workflows/dependabot-auto-merge.yml'
+      - '.github/workflows/macos.yml'
       - '.gitignore'
       - '.luarc.json'
       - 'AGENTS.md'
@@ -22,6 +23,7 @@ on:
       - 'lua/*/test/**'
       - 'mise.toml'
       - 'scripts/check-comments.sh'
+      - 'scripts/run-tests.sh'
       - 'stylua.toml'
   workflow_dispatch:
 
